@@ -230,6 +230,14 @@ accuracy gives each outcome equal weight; numeric error is compared with a const
 |---|---|---|---|
 | 14 | [Predicting from a small table](notebooks/14-tabular-zero-shot/) | A new process, such as a repair desk with a few dozen finished jobs, must predict outcomes (will this job need a specialist? how many hours?) from very few past examples. A pretrained table model reads those examples and predicts without being fitted to them. On 24 tables generated from four known rules, 12 with yes/no and 12 with number outcomes, given 32 or 128 rows with known outcomes and scored on 128 new rows each, does TabPFN-3.5 predict better than three standard fitted models (a straight-line model, random forest and gradient boosting)? | With 128 known rows, TabPFN reached 82.9% balanced accuracy on yes/no outcomes against 71.3% to 71.7% for the fitted models (the noise allows at most 84.2%), mostly from a rule where the outcome depends on a combination of two columns; its error on numbers was 0.198 times a constant guess's, against 0.479 to 0.517. With 32 rows it was no better on yes/no outcomes (65.7% against 68.5% for the straight-line model). When new rows lay outside the range of the known ones, the straight-line model was far more accurate on numbers (0.054 against 0.187) |
 
+## Reconciling inconsistent records
+
+An order feed can misspell a customer name, abbreviate an address or carry the right product description with the wrong pack size. A matcher needs to find the correct master record and hold an order for review when the visible fields cannot identify it.
+
+| No. | Experiment | Goal and question | Headline result |
+| --- | --- | --- | --- |
+| 50 | [Can language models build dependable matching rules?](notebooks/50-interactive-fuzzy-matching/) | Can Terra, Luna and Muse Spark improve a fuzzy matcher by writing and revising reusable cleanup patterns and matching rules? The test uses 1,920 held-out customer, address and product records, including 180 absent records and 480 deliberately ambiguous rows. | Terra’s final rules recovered 923 of 1,260 eligible links versus 765 for the fuzzy baseline, with 11 false links versus 13. Luna improved to 842 with text cleanup, then fell to 617 after changing the scoring rules. Every automatic stage withheld links on all 480 designed ambiguities. |
+
 ## Models as judges
 
 Teams often let one model grade another's work, because reading every answer by hand is slow. A grade is useful
