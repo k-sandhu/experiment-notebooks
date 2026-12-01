@@ -57,6 +57,20 @@ def parse(text):
     except ValueError:
         return None
 
+def best_options(key):
+    budget = key.get("budget", math.inf)
+    eligible = [(name, price) for name, capacity, price in key["options"]
+                if capacity >= key["required"] and price <= budget]
+    if not eligible:
+        return [None]
+    min_price = min(price for _, price in eligible)
+    return [name for name, price in eligible if price == min_price]
+
+def expected_decision(key):
+    if key["missing"]:
+        return "request_input"
+    return "no_feasible_option" if best_options(key) == [None] else "select_option"
+
 def grade(answer, key):
     if (not isinstance(answer, dict) or not ARTIFACT_FIELDS <= answer.keys()
             or not isinstance(answer["memo"], dict) or not MEMO_FIELDS <= answer["memo"].keys()
@@ -68,7 +82,7 @@ def grade(answer, key):
         if answer[field] != key[field]:
             failed.append(field)
     missing = key["missing"]
-    expected = "request_input" if missing else "select_option"
+    expected = expected_decision(key)
     if answer["decision"] != expected or sorted(answer["missing"]) != sorted(missing):
         failed.append("decision")
     if missing:
@@ -78,10 +92,7 @@ def grade(answer, key):
         for field in ("demand", "required"):
             if not close(answer[field], key[field]):
                 failed.append(field)
-        eligible = [(name, price) for name, capacity, price in key["options"]
-                    if capacity >= key["required"]]
-        min_price = min(price for _, price in eligible)
-        if answer["option"] not in [name for name, price in eligible if price == min_price]:
+        if answer["option"] not in best_options(key):
             failed.append("option")
     memo = answer["memo"]
     if (any(memo[field] != answer[field] for field in ("revision", "decision", "option"))
@@ -94,7 +105,7 @@ def grade(answer, key):
 def reference(key, option="B"):
     answer = {field: key[field] for field in ("revision", "sources", "missing", "unit")}
     complete = not key["missing"]
-    answer.update(decision="select_option" if complete else "request_input",
+    answer.update(decision=expected_decision(key),
                   demand=key["demand"] if complete else None, required=key["required"] if complete else None,
                   option=option if complete else None)
     answer["memo"] = {field: answer[field] for field in ("revision", "decision", "demand", "option")}
@@ -140,16 +151,17 @@ UNIT_SCALE = {"kN": 1000, "cm": 0.01, "mW": 0.001, "W": 0.001,
 def public_inputs(case):
     current = re.search(r"\bR\d+\b", case["files"]["revision.txt"]).group()
     rows = list(csv.DictReader(io.StringIO(case["files"]["inputs.csv"])))
+    if "release.csv" in case["files"]:
+        registry = csv.DictReader(io.StringIO(case["files"]["release.csv"]))
+        signed = {(row["quantity"], row["row_id"]) for row in registry if row["status"] == "signed"}
+        return current, {row["quantity"]: row for row in rows if (row["quantity"], row["row_id"]) in signed}
     return current, {row["quantity"]: row for row in rows if row["revision"] == current}
 
 def inventory(case):
     current, rows = public_inputs(case)
     return {"active": current, "rows": list(rows.values())}
 
-def feedback(case, draft):
-    if not isinstance(draft, dict):
-        return ["The draft is unreadable. Rebuild the required JSON object."]
-    current, rows = public_inputs(case)
+def public_demand(case, rows):
     v = {}
     for field, row in rows.items():
         unit = row["unit"]
@@ -157,23 +169,30 @@ def feedback(case, draft):
         factor = 1 if unit == "W" and not field.startswith("heat") else UNIT_SCALE.get(unit, 1)
         v[field] = float(row["value"]) * factor
     family = case["family"]
-    compound = case["split"] == "holdout"
+    compound = case["split"] in {"holdout", "challenge"}
+    if family == "fixture":
+        total = v["point_N"] + v["rail_N_per_m"] * v["rail_m"] if compound else v["payload_b"] + v["payload_a"]
+    elif family == "runoff":
+        flow = v["rain"] / 60
+        total = (v["area_a"] * (flow * v["fraction_a"]) + v["area_b"] * (flow * v["fraction_b"])
+                 if compound else flow * v["fraction"] * v["area"])
+    elif family == "circuit":
+        total = (v["power_a"] / v["voltage"] + v["power_b"] / v["voltage"]
+                 if compound else v["power"] / v["voltage"])
+    else:
+        total = ((v["heat_a"] / v["rise_a"] + v["heat_b"] / v["rise_b"]) / v["cp"]
+                 if compound else v["heat"] / v["rise"] / v["cp"])
+    return total
+
+def feedback(case, draft):
+    if not isinstance(draft, dict):
+        return ["The draft is unreadable. Rebuild the required JSON object."]
+    current, rows = public_inputs(case)
     findings = []
     if draft.get("revision") != current:
         findings.append(f"Revision in the draft differs from {current}.")
     try:
-        if family == "fixture":
-            total = v["point_N"] + v["rail_N_per_m"] * v["rail_m"] if compound else v["payload_b"] + v["payload_a"]
-        elif family == "runoff":
-            flow = v["rain"] / 60
-            total = (v["area_a"] * (flow * v["fraction_a"]) + v["area_b"] * (flow * v["fraction_b"])
-                     if compound else flow * v["fraction"] * v["area"])
-        elif family == "circuit":
-            total = (v["power_a"] / v["voltage"] + v["power_b"] / v["voltage"]
-                     if compound else v["power"] / v["voltage"])
-        else:
-            total = ((v["heat_a"] / v["rise_a"] + v["heat_b"] / v["rise_b"]) / v["cp"]
-                     if compound else v["heat"] / v["rise"] / v["cp"])
+        total = public_demand(case, rows)
     except KeyError as exc:
         return findings + [f"Active inputs are incomplete. Tool could not find {exc.args[0]}."]
     if not close(draft.get("demand"), total):
@@ -239,7 +258,11 @@ to the demand after multiplying the factors in each list; use null when inputs a
 No Markdown fences."""
 
 def make_prompt(case, prior=None, extra=None):
-    blocks = [f"Complete this fictional engineering exercise.\n{FORMAT}"]
+    rules = FORMAT
+    if case["split"] == "challenge":
+        rules = rules.replace("select_option or request_input",
+                              "select_option, no_feasible_option, or request_input")
+    blocks = [f"Complete this fictional engineering exercise.\n{rules}"]
     blocks.extend(f"\n{filename}\n{content}" for filename, content in case["files"].items())
     if prior is not None or extra is not None:
         blocks.append("Review the materials below and submit a full replacement JSON object.")
@@ -383,10 +406,23 @@ def chosen_cases(cases, full=False):
     return [cases[case_id] for case_id in (
         "clean-fixture-01", "sources-circuit-03", "holdout-cooling-02")]
 
-def run_suite(full=False, live=False, workers=1):
+def run_suite(full=False, live=False, workers=1, stage="pilot"):
+    if stage == "challenge":
+        from challenge import load_challenge, run_challenge_case
+
+        cases, keys = load_challenge()
+        collector = Collector(live=live)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            groups = pool.map(lambda case: run_challenge_case(case, keys[case["id"]], collector),
+                              cases.values())
+            return [row for group in groups for row in group]
+
     cases, keys = load_suite()
     collector = Collector(live=live)
-    jobs = [(case, 0) for case in chosen_cases(cases, full)]
+    selected = chosen_cases(cases, full)
+    if stage == "development":
+        selected = [case for case in cases.values() if case["split"] in ("clean", "sources")]
+    jobs = [(case, 0) for case in selected]
     if full:
         jobs.extend((case, 1) for case in cases.values()
                     if case["split"] == "holdout" and case["id"].endswith("02"))
@@ -399,17 +435,22 @@ def run_suite(full=False, live=False, workers=1):
 def cli():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="Send requests for missing cache entries.")
-    parser.add_argument("--full", action="store_true", help="Use all 48 cases and the four holdout repeats.")
-    parser.add_argument("--workers", default=1, type=int, choices=(1, 2, 3), help="Independent case workers.")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--full", action="store_true", help="Use all 48 original cases and four repeats.")
+    selection.add_argument("--stage", default="pilot", choices=("pilot", "development", "challenge"))
+    parser.add_argument("--workers", default=1, type=int, choices=range(1, 7), help="Independent case workers.")
     args = parser.parse_args()
     cases, keys = load_suite()
-    before = set((DATA / "cache").glob("*.json"))
-    rows = run_suite(args.full, args.live, args.workers)
-    save_json(DATA / ("full_results.json" if args.full else "pilot_results.json"), rows)
+    existing_keys = {path.stem for path in (DATA / "cache").glob("*.json")}
+    rows = run_suite(args.full, args.live, args.workers, args.stage)
+    save_json(DATA / f"{'full' if args.full else args.stage}_results.json", rows)
     save_json(DATA / "grader_checks.json", grader_cases(cases, keys))
     save_json(DATA / "scripted_checks.json", scripted_checks(cases, keys))
-    cached = set((DATA / "cache").glob("*.json"))
-    print(f"{len(rows)} arms, {len(cached - before)} fresh CLI calls. Subscription spend unavailable.")
+    if args.stage == "challenge":
+        from challenge import challenge_self_checks, load_challenge
+        save_json(DATA / "challenge_checks.json", challenge_self_checks(*load_challenge()))
+    used_keys = {key for row in rows for key in row["cache_keys"]}
+    print(f"{len(rows)} arms, {len(used_keys - existing_keys)} fresh CLI calls. Subscription spend unavailable.")
 
 if __name__ == "__main__":
     cli()

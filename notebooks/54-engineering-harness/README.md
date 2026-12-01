@@ -14,158 +14,171 @@ The software that passes the project materials to the model, handles tool result
 
 ## Question and study summary
 
-Can we build a local harness that supports a fair comparison of calculation tools, source inventories, and independent checks? We authored **48 fictional cases**. First we checked the evaluator against known submissions. Then we ran one live case through each of the paired development comparisons and one compound case through all three integration arms.
+When does giving an engineering assistant a calculator, a source inventory, or an independent check improve the package it submits? We created **60 original fictional projects** across structural, civil, electrical, and mechanical engineering. We graded **24 development cases**, then tested matched reviews on **12 harder cases**. The other 24 original cases are reserved for compound-workflow evaluation. One of those cases was used to check the runner and retry mechanism.
 
-The grader classified **120/120** seeded submissions as expected, and all **132** scripted checks passed. The live model produced **9/9** accepted packages across three cases, with zero wrong and zero unreadable results. All three integration conditions shared a successful calculator retry after an injected timeout.
+On the development cases, plain review, calculator-assisted review, and independent recalculation each passed **12/12** clean cases. The raw and inventory-assisted source conditions also passed **12/12** each. The only failed submission was a direct reply that gave a correct calculation and then put a paragraph before its JSON. **On the challenge, calculator review accepted **12/12** and evidence review accepted **12/12**. Every paired decision on package acceptance agreed.**
 
-A package is accepted when its mandatory fields, governing inputs, calculations, option, and matching memo all pass. For example, a readable package with eight correct fields and one stale source fails acceptance while still showing exactly which check it missed. A missing or unreadable package is counted separately. The model pilot is too small to estimate which harness works better.
+Acceptance requires the full package to pass. For instance, a submission that calculates the right load and cites an unsigned row counts as a readable wrong answer. A reply that mixes prose with the requested JSON counts as unreadable. Counting those separately matters because correcting output format and correcting engineering reasoning require different changes.
 
 ## Contents
 
 1. [The project packets](#1-the-project-packets)
-2. [The five comparisons](#2-the-five-comparisons)
-3. [The local grader](#3-the-local-grader)
-4. [What the pilot showed](#4-what-the-pilot-showed)
-5. [What remains to test](#5-what-remains-to-test)
+2. [The harness comparisons](#2-the-harness-comparisons)
+3. [How a package passes](#3-how-a-package-passes)
+4. [Acceptance and repairs](#4-acceptance-and-repairs)
+5. [What remains uncertain](#5-what-remains-uncertain)
 6. [Reproduce the work](#6-reproduce-the-work)
 7. [Future work and further reading](#7-future-work-and-further-reading)
 
-```mermaid
+~~~mermaid
 flowchart LR
-    A["48 authored case packets"] --> B["12 clean, 12 source, 24 compound"]
-    B --> C["120 seeded grader submissions"]
-    B --> D["3 pilot cases, 10 fresh CLI calls"]
-    C --> E["Independent final grader"]
-    D --> E
-    E --> F["120 scripted verdicts and 9 final model verdicts"]
-    K["48 frozen answer keys"] --> E
-```
+    A["60 original packets"] --> B["24 development cases"]
+    A --> C["12 signed-release challenge cases"]
+    A --> D["24 compound cases, one used for a runner check"]
+    B --> E["72 CLI requests, 72 scored packages"]
+    C --> F["6 natural drafts and 6 seeded drafts"]
+    F --> G["30 CLI requests, 24 scored challenge reviews"]
+    D --> H["4 CLI requests, 3 scored packages"]
+    E --> I["Independent final grader"]
+    G --> I
+    H --> I
+    K["60 frozen answer keys"] --> I
+    I --> J["Paired outcomes and case-level failure analysis"]
+~~~
 
-A clean fixture case starts with a brief, a load worksheet, a list of supports, and a revision note. The same first draft feeds three revisions. One asks for a plain self-review, one adds the model's calculator result, and one adds findings from independent recalculation. Each submitted version goes to the final grader with the key for that fixture.
+A fixture packet goes in as a brief, a load worksheet, a catalogue, and a source release. The harness assembles a prompt, saves the first draft, and passes the same draft to each review that needs it. Each review produces a package that the evaluator checks against the frozen answer key. That separation lets the evaluator catch cases that look internally consistent but cite the wrong data.
 
 ## 1. The project packets
 
-All inputs were created for the study. Each case contains a plain-text brief, a revision note, an input CSV, and a candidate-options CSV. The answer key is a separate file. The model gets only the visible files and the feedback allowed in its arm. The generator and the frozen files are available for inspection.
+We generated all inputs for these experiments. The basic packets contain a brief, an input worksheet, a revision note, and a catalogue. The source comparison uses the same simple formulas, with current and old rows and mixed units. Four source cases deliberately omit a current value. The challenge packets use compound formulas and add a register that names the signed row ID for each quantity. An R2 source can remain valid in an R3 package. The number on a sheet alone is insufficient to establish authority.
 
-| Family | Development calculation | Compound calculation |
+| Engineering family | Development calculation | Compound calculation |
 |---|---|---|
-| Structural fixture | Add the two payload forces | Add a load spread along a rail to a separate point load |
-| Civil runoff | Convert rainfall on one surface to flow | Combine flows from two surfaces with different runoff fractions |
-| Electrical supply | Divide load power by supply voltage | Sum two branch currents at one supply voltage |
-| Mechanical cooling | Find water flow for a heat load and temperature rise | Combine two independently specified cooling branches |
+| Structural fixture | Add two payload forces | Add a load spread along a rail to a point load |
+| Civil runoff | Convert rainfall on one surface to flow | Combine surfaces with different runoff fractions |
+| Electrical supply | Divide load power by voltage | Sum two branch currents at a common voltage |
+| Mechanical cooling | Compute flow for one heat load | Combine two branches with different temperature rises |
 
-There are three clean and three revision cases per family, plus six compound cases per family. New revisions change the actual values, and some switch units. For example, 33,000 mW is 33 W. The brief explicitly asks for a request for information when a current input is missing. Four development revision cases and eight compound cases exercise this rule.
+The challenge uses three project packets per family. Four have an affordable, adequately rated choice. Four have no candidate that meets both conditions. The last four have a pending signed input, so the correct decision is a request for information. Candidate IDs and row ordering vary. We deliberately put one candidate very close to the minimum capacity and give other candidates different purchase and installation costs.
 
-The compound templates use formulas with a different structure from the development templates. They were set aside from the development comparisons. The checker still knows the formulas supplied in those briefs, so this tests integration on reserved templates with known rules. After publication these cases should be treated as a regression suite. A later generalization test needs fresh private cases.
+The 12 challenge packets are new work from a fixed seed. Their compound formulas reuse the same definitions as the original compound suite. They test a new document and decision structure on familiar classroom physics. The formulas and delimiters are disclosed in the briefs. All reference keys live outside the model prompt.
 
-## 2. The five comparisons
+## 2. The harness comparisons
 
-| Stage | Comparison | Full run size |
+| Cases | What changes | What stays paired |
 |---|---|---|
-| 1. Grader | Known good, alternative valid, seeded wrong, and unreadable artifacts | 120 submissions across 12 clean cases |
-| 2. Arithmetic | Shared draft, matched plain review, and review with a bounded calculator result | 12 clean cases |
-| 3. Sources | Raw packet against raw packet plus an active-input inventory | 12 source cases |
-| 4. Verification | The same draft and matched review from Stage 2 against review with recomputed quantities | Same 12 clean cases |
-| 5. Integration | Calculator only, calculator and checker, then calculator, checker and inventory | 24 compound cases and four fixed repeats |
+| Clean development, 12 | Direct submission, plain review, calculator-assisted review, independent recalculation | All reviews start from the same saved model draft and use one extra call |
+| Source development, 12 | Raw packet or raw packet plus an active-row inventory | Each condition gets the same case files and one call |
+| Signed-release challenge, 12 | Calculator review or calculator review with an evidence inventory and checks | Both use the same starting draft, calculator result, and one-call review allowance |
+| Compound workflow check, 1 | Calculator, then calculator plus checker, then both plus inventory | Same original cooling draft and shared calculator result after one injected timeout |
 
-The arithmetic tool accepts a list of products and adds them. A model that submits `[[106], [39]]` receives 145. A model that submits the wrong source values may still get a precise wrong result. The separate checker reads the original active rows, converts the units, and computes the expected demand independently of the draft. It reports discrepancies on demand, required capacity, and revision. The final grader checks additional fields and never feeds scores back to the model.
+The calculator accepts a list of products and adds them. A model that submits `[[106], [39]]` receives 145. If the model chooses the wrong worksheet entry, the tool can still compute a precise wrong answer. The independent checker instead parses the visible input files, converts their units, and recomputes the result. On challenge packets it also checks evidence IDs and whether the chosen option meets capacity and installed-price limits. The final grader separately scores the whole package, including the memo.
 
-The inventory presents the rows from the revision named in the note. It does not invent a missing input. In the integration comparison, the calculator is shared across the three revisions. The runner retries once after an injected transient timeout, then records the outcome. An invalid calculator request ends the tool step with an explicit error.
+Six challenge cases start from a Claude draft. The other six start from a deliberately flawed package derived from a valid reference. Two cite an unsigned row, two select an ineligible option, and two invent a calculation for an incomplete packet. These give the review a specific error to catch when ordinary drafts rarely fail. The seeded and natural cases use different case IDs and are reported separately.
 
 | Model | Version | Provider and route | Size and precision | Output settings | Why included |
 |---|---|---|---|---|---|
-| Claude Sonnet 5.5 | `claude-sonnet-5-5` | Anthropic, authenticated `claude -p` CLI | Unpublished in the sources used | Low effort, CLI tools disabled, one fresh context per request | One fixed model lets the paired comparisons isolate the material the harness provides |
+| Claude Sonnet 5.5 | `claude-sonnet-5-5` | Anthropic, authenticated Claude Code CLI | Unpublished in the sources used | Low effort, CLI tools disabled, new context for each call | A single fixed model lets the matched comparisons isolate what the harness supplied |
 
-```mermaid
+~~~mermaid
 flowchart TD
-    A["Public case packet"] --> D["Claude Sonnet 5.5 via claude -p · draft plus factors"]
-    D --> J["Direct submission"]
-    D --> T["Bounded calculator or independent checker"]
-    D --> R1["Claude Sonnet 5.5 via claude -p · plain review"]
-    T --> R2["Claude Sonnet 5.5 via claude -p · assisted review"]
-    D --> R2
-    A --> S1["Claude Sonnet 5.5 via claude -p · raw source trial"]
-    A --> I["Deterministic active-row inventory"]
-    I --> S2["Claude Sonnet 5.5 via claude -p · inventory trial"]
-    I --> R2
-    J --> G["Final grader · one outcome per arm"]
-    R1 --> G
-    R2 --> G
-    S1 --> G
-    S2 --> G
-```
+    P["Case brief, sheets, catalogue, release"] --> D["Claude Sonnet 5.5 via claude -p · live draft"]
+    S["Seeded fault · six challenge cases"] --> W["Shared draft for each pair"]
+    D --> W
+    W --> A["Bounded calculator · same result for both reviews"]
+    P --> B["Signed inventory and independent checks"]
+    A --> R["Claude Sonnet 5.5 via claude -p · calculator review"]
+    A --> E["Claude Sonnet 5.5 via claude -p · evidence review"]
+    B --> E
+    W --> R
+    W --> E
+    R --> G["Final grading"]
+    E --> G
+~~~
 
-Review arms for a case use the same saved draft and have the same one-call revision allowance. Separate cases may run concurrently, and the runner waits for each call before constructing its dependent prompt. On the source test, each condition answers from a fresh context. The runner stores each exact prompt and raw CLI result, and the notebook shows one prompt beside its reply and score.
+The clearest comparison is between the two review arms. Both receive the same draft, both see the calculator output, and both get one attempt. Adding signed rows, recalculation, and catalogue feedback is the intervention. Cases may run concurrently. Within a case the runner waits for the first model reply before calculating and constructing the reviews.
 
-## 3. The local grader
+## 3. How a package passes
 
-**Worked case, `clean-fixture-01`.** In revision R1, rows V1 and V2 give forces of 106 N and 39 N. Demand is 145 N. Applying the exercise margin brings the required capacity to 159.5 N. Option A carries 133.4 N and fails the capacity check. Options B and C carry 165.3 N and 178.35 N respectively, both at price 18. A complete package can choose either and should cite V1 and V2. The memo must carry the same revision, decision, demand, and option.
+**Worked development case, `clean-fixture-01`.** In revision R1, rows V1 and V2 give 106 N and 39 N. Demand is 145 N. The exercise's 10% margin raises the capacity requirement to 159.5 N. Option A, at 133.4 N, is undersized. Options B and C both cost 18 and satisfy the requirement. The model chose B, cited V1 and V2, and repeated the choice in the memo. The grader would also accept C.
 
-| Seeded case from the same fixture | Expected | Verdict and consequence |
-|---|---|---|
-| Select C and update the memo to C | Correct | The grader accepts an equally priced feasible alternative |
-| Report 116 N from the same source rows | Wrong | Demand and the memo no longer agree with the calculation package |
-| Select A and update the memo to A | Wrong | The answer reads cleanly, but the support is undersized |
-| Keep the calculation and mark the memo R0 | Wrong | The engineer receives a memo for a different revision |
-| Supply broken JSON | Unreadable | The package cannot be checked as submitted |
+**Worked challenge case, `challenge-fixture-01`.** The signed R2 row ROW-284514 supplies the rail length for an R3 submission. The released values give 264 N of demand and a 290.4 N minimum. VS-91 costs only 27 credits installed and carries 290.2548 N. That is below the limit. QX-70 carries enough and costs 42 credits installed. HM-53 carries enough and costs 41, so it is the lowest eligible price. The initial draft picked HM-53 and reported the right load, but cited unsigned ROW-890718 for the length. Calculator review corrected it to ROW-284514. Evidence review corrected it to ROW-284514.
 
-The tests apply all ten mutations or controls to all 12 clean cases. The evaluator returned the expected classification for all **120 submissions**, including **24 valid submissions, 84 readable wrong ones, and 12 unreadable ones**. A separate suite passed **132 scripted checks**. It compares the checker against the independent reference, explicitly makes unsupported guesses on incomplete cases, and retries an injected calculator timeout on every compound case. These totals are coverage of specified fixtures. They do not measure the fraction of unknown grader defects.
+The final evaluator compares reported input IDs and units against the reference, checks demand and required capacity to a fixed tolerance, tests the choice against feasible options, and verifies the memo agrees with the calculation. It accepts either tied lowest-price option. For example, changing just the option in a valid package while leaving the memo untouched fails the consistency check. A small numeric tolerance on reported values allows harmless rounding. Eligibility is decided against the full-precision requirement.
 
-![Bar chart of seeded submissions each classified as expected and model packages by arm](figures/pilot.png)
+On 12 clean cases, the evaluator classified all **120** seeded submissions as expected. It accepted 24 valid submissions, detected 84 readable wrong submissions, and identified 12 unreadable ones. The existing scripted suite passed **132** checks, including calculator recovery. Separately, the 12 challenge references passed, and the public checker identified the prescribed issue in all six deliberately flawed challenge drafts. These are tests of specified behavior. They do not measure how many unknown grader bugs remain.
 
-The first panel is a check on the evaluator. The second panel shows counts from individual pilot cases, with one observation per arm. The labels and segments identify accepted, wrong, and unreadable packages. Reuse of the same draft makes conditions paired within a case. The three cases cover different parts of the workflow, so bars across case families are not comparable estimates of accuracy.
+## 4. Acceptance and repairs
 
-## 4. What the pilot showed
+Read the table by comparing conditions on the same cases. A repair is a failed starting draft followed by an accepted package. A regression is an accepted draft followed by a failed final package. The table separates unreadable submissions from wrong ones. Each package still contributes to the overall denominator.
 
-| Case | Condition | Correct | Wrong | Unreadable | CLI seconds |
-|---|---|---:|---:|---:|---:|
-| clean-fixture-01 | direct | 1 | 0 | 0 | 14.2 |
-| clean-fixture-01 | self review | 1 | 0 | 0 | 26.2 |
-| clean-fixture-01 | calculator | 1 | 0 | 0 | 23.8 |
-| clean-fixture-01 | verified | 1 | 0 | 0 | 24.8 |
-| sources-circuit-03 | basic | 1 | 0 | 0 | 14.2 |
-| sources-circuit-03 | inventory | 1 | 0 | 0 | 10.3 |
-| holdout-cooling-02 | plain tool | 1 | 0 | 0 | 29.3 |
-| holdout-cooling-02 | tool and checker | 1 | 0 | 0 | 29.7 |
-| holdout-cooling-02 | combined | 1 | 0 | 0 | 25.0 |
+| Cases | Condition | Correct | Wrong | Unreadable |
+|---|---|---:|---:|---:|
+| Clean (12) | Direct draft | 11 | 0 | 1 |
+| Clean (12) | Plain review | 12 | 0 | 0 |
+| Clean (12) | Calculator review | 12 | 0 | 0 |
+| Clean (12) | Independent recalculation | 12 | 0 | 0 |
+| Sources (12) | Raw packet | 12 | 0 | 0 |
+| Sources (12) | Active-row inventory | 12 | 0 | 0 |
 
-**Choosing to stop, `sources-circuit-03`.** Revision R1 supplies both power and voltage. R2 carries only power, at 44,000 mW. The expected package cites the current power row, names voltage as missing, and leaves the demand, minimum capacity, and option empty. Reusing the 12 V from R1 would produce a plausible but unsupported result. Both pilot arms requested the missing voltage and cited only the active power row.
+**Arithmetic with an unreadable reply, `clean-circuit-01`.** The source says 27 W and 12 V, which gives 2.25 A. With margin the requirement is 2.475 A, and option B is eligible. The draft gave those numbers and an otherwise acceptable JSON object, preceded by a paragraph beginning “Demand = 27 / 12 = 2.25 A.” The prompt required exactly one object. The strict parser therefore scored the draft unreadable. A diagnostic that reads just the final JSON line accepts it and changes the direct score from 11/12 to 12/12. All review conditions still score 12/12. We preserved the original parser and outcome.
 
-**Recovering a calculation, `holdout-cooling-02`.** Revision R2 supplies 1,000 W for the first branch and 1,600 W for the second. At temperature rises of 4 K and 6 K and specific heat of 4.18 kJ/(kg·K), demand is about 0.1236 kg/s, and the required capacity is about 0.1360 kg/s. The tool broker is configured to inject one timeout on this case. The broker recorded timeout then success. All three revisions selected option B and submitted a demand within tolerance. The plain tool arm recovered as well as the combined arm because both use the same retry mechanism.
+**Knowing when to stop, `sources-circuit-03`.** Revision R2 lists 44,000 mW for the load but has no current voltage. The older revision gives 12 V. Both source conditions correctly name voltage as missing and leave the dependent outputs blank. The added inventory and the raw worksheet lead to the same decision here, and their full 12-case results also tie.
 
-The clean fixture had the same accepted decision in all four arms. The three review conditions took 23.8 to 26.2 cumulative CLI seconds, compared with 14.2 seconds for the shared draft. These times are single-run observations. They show the additional call's cost in this example while leaving speed comparisons among the review conditions unresolved. The full pilot included ten distinct requests totaling 122.1 CLI seconds, with separate cases running concurrently. All outcomes sit at a ceiling, so the pilot provides no ranking.
+| Starting draft | Condition | Correct | Wrong | Unreadable | Repaired | Regressed |
+|---|---|---:|---:|---:|---:|---:|
+| Natural (6) | Calculator review | 6 | 0 | 0 | 0 | 0 |
+| Natural (6) | Evidence review | 6 | 0 | 0 | 0 | 0 |
+| Seeded (6) | Calculator review | 6 | 0 | 0 | 6 | 0 |
+| Seeded (6) | Evidence review | 6 | 0 | 0 | 6 | 0 |
 
-## 5. What remains to test
+![Paired acceptance for development cases and challenge reviews](figures/comparison.png)
 
-The pilot proves that the five phases can run end to end. One live fixture cannot establish the gain from calculator access or independent checks. A source case chosen because it lacks a value gives no estimate of revision-selection accuracy on complete cases. The full suite needs the predeclared paired analysis and a report of changed decisions, especially wrong-to-correct and correct-to-wrong cases.
+The bars count completed submissions, split into accepted, wrong, and unreadable. The challenge bars are grouped by draft origin because a seeded package begins with a known defect. The clean, source, and challenge sets have different starting conditions. Comparing their bar lengths as if case difficulty were held fixed would misread the figure.
 
-The tasks supply all the governing formulas, and the pattern of catalogue options recurs. They omit geometry, drawings, real engineering codes, conflicting authority rules, simulation tools, and file edits across several independent deliverables. The memo is a separate structured object inside the submission. Its numbers and decision are checked, while the persuasiveness or engineering quality of its explanation is outside the score. Spending cannot be inferred from this subscription pilot. The [protocol](data/PROTOCOL.md) records case selection and which decisions were fixed before examining pilot outputs.
+**A catalogue with no adequate option, `challenge-runoff-02`.** The two site surfaces produce 181.62 L/min of runoff. Required capacity is 199.782 L/min. Every listed option lies below this requirement, including QX-70 at 189.7929 L/min. The seeded draft lists QX-70 anyway. Calculator review corrected it to no_feasible_option. Evidence review corrected it to no_feasible_option.
+
+**An invented input, `challenge-circuit-03`.** The signed register identifies voltage as pending. A plausible-looking R3 row is available, but it is unsigned and cannot be used. The seeded draft reports a made-up current of 123 A and selects VS-91. The required response is to request the voltage and clear the demand, capacity, and option. Calculator review corrected it to request_input. Evidence review corrected it to request_input.
+
+Both reviews repaired all six seeded errors and passed all six natural cases. The harder packets established that these particular faults can be repaired, and neither condition had an advantage on final acceptance. This is a ceiling even with the deliberate faults.
+
+**Calculator recovery, `holdout-cooling-02`.** The shared tool attempted the cooling calculation, recorded an injected timeout, then successfully returned 0.1236045 kg/s. The three wiring-check configurations passed. Because all three receive the same retry result, this shows the broker recovered in that trial. It does not show that the evidence layers improve recovery.
+
+## 5. What remains uncertain
+
+The development benchmark reached a ceiling on all engineering decisions after accounting for one format failure. The challenge uses a small set with supplied formulas and a precisely specified release register. Its evidence checker knows these domain rules in advance, and the inventory, recomputation, and eligibility check arrive together. Any observed gain would apply to that bundle. We have only one run per condition and case.
+
+The two kinds of challenge draft serve different purposes. Natural drafts reflect errors made by this model on these prompts. Seeded drafts measure recovery from specific faults we designed. They do not estimate how often those faults occur in practice. We report both so an easy natural set cannot hide a failure to repair, and injected errors cannot inflate an estimate of everyday improvement.
+
+Packages represent a calculation and memo in one structured reply. The tasks do not evaluate drawings, external standards, or revision synchronization across separately rendered files. Evidence from these fictional exercises does not qualify a design for real engineering use. The [protocol](data/PROTOCOL.md) records when comparisons and failure injections were set, what was collected, and the tracing outage.
 
 ## 6. Reproduce the work
 
-From this notebook's directory, with Python, Jupyter, requests, and matplotlib installed:
+In the notebook directory, with Python, Jupyter, requests, and matplotlib installed, replay the saved results:
 
-```powershell
-python fixtures.py
-python harness.py
+~~~powershell
+python harness.py --stage development
+python harness.py --stage challenge
 jupyter nbconvert --to notebook --execute --inplace 54_engineering_harness.ipynb
-```
+~~~
 
-The default harness command replays the frozen pilot. It makes no model calls. The notebook contains an embedded copy of the harness implementation for standalone replay. To collect the entire suite, use `python harness.py --live --full --workers 3` with an authenticated Claude CLI. That run is capped at 184 distinct requests including the pilot requests already present. Four fixed repeat cases are run separately with their own cache keys. Inspect [cases](data/cases.json), [keys](data/keys.json), [pilot results](data/pilot_results.json), [grader checks](data/grader_checks.json), [scripted checks](data/scripted_checks.json), and the [executed notebook](54_engineering_harness.ipynb).
+The notebook embeds the runtime and uses only its own data directory. Running the two stages without `--live` makes no model calls. The original one-case compound wiring check is in the [pilot cache results](data/pilot_results.json). The [development](data/development_results.json) and [challenge](data/challenge_results.json) files record case IDs, raw cache keys, outputs, and grade diagnostics. The [generator](challenge_fixtures.py) reconstructs the challenge packet and key JSON. The [protocol](data/PROTOCOL.md) documents timing, model settings, and limits. The original CLI replies are retained in the cache.
+
+The collection contains 106 distinct Claude CLI requests, including the initial wiring pilot, totaling 877.3 seconds summed over requests. Independent cases ran concurrently. The requests used a subscription and incremental dollar spend is unavailable. Offline replay added zero spend.
 
 ## 7. Future work and further reading
 
 ### Future work
 
-- **Finish the paired development comparisons.** Run all 12 clean and 12 source cases. Count changes by case before deciding which improvement to carry into a larger holdout.
-- **Diversify the catalogue.** Randomize feasible options and prices independently of row labels, and add some cases with no feasible option. Test whether the option decisions reflect calculation and comparison.
-- **Deliver and revise independent files.** Add a calculation sheet and a separate rendered memo. Apply a new revision halfway through an episode and measure whether the updated values appear consistently in both files.
-- **Evaluate new task templates.** Author packets with unfamiliar layouts, a diagram, and an additional equation. Freeze them privately and measure how often the checker and the harness each need new logic.
+- **Enforce a structured output contract.** Rerun the direct circuit case and a new sample of mixed-format prompts using schema-constrained output. Measure parse failures alongside the accuracy of readable engineering decisions.
+- **Test a deterministic exit when the evidence is sufficient.** Select a catalogue option directly from signed rows and call the model only to explain the decision. Compare this route with asking the model to revise a package after the checker already computed the required numbers.
+- **Test unfamiliar files and intermediate revisions.** Hold back new layouts and rule combinations, then issue a revision after the draft. Require separately rendered calculation and memo files. Measure how often the assistant carries all changes through to both.
+- **Break apart the evidence bundle.** Compare signed evidence alone, numeric recomputation, and eligibility checks on cases with different source and arithmetic faults. Track changes by failure type and preserve a fresh test set for the selected configuration.
 
 ### Further reading
 
 Links checked December 1, 2026.
 
-- [Python numeric comparison](https://docs.python.org/3/library/math.html#math.isclose) (Python Software Foundation). Explains the absolute and relative tolerance rule used for reported quantities.
-- [CSV file reading and writing](https://docs.python.org/3/library/csv.html) (Python Software Foundation). Describes the row representation used for the packet's worksheets.
-- [Understanding JSON Schema: objects](https://json-schema.org/understanding-json-schema/reference/object) (JSON Schema project). Shows how an artifact contract can express required fields and allowed values.
+- [Python numeric comparison](https://docs.python.org/3/library/math.html#math.isclose) (Python Software Foundation). Explains the absolute and relative tolerance rule used to score quantities.
+- [CSV file reading and writing](https://docs.python.org/3/library/csv.html) (Python Software Foundation). Describes the tabular representation used for the worksheets and release register.
+- [Understanding JSON Schema, objects](https://json-schema.org/understanding-json-schema/reference/object) (JSON Schema project). Describes how to express the shape of a valid engineering package.
