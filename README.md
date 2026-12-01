@@ -263,6 +263,14 @@ for each workbook, and which automatic checks catch the mistakes it makes.
 |---|---|---|---|
 | 30 | [Twenty differently built workbooks, one set of financial statements](notebooks/30-workbook-to-statements/) | A group's finance team turns each subsidiary's year-end workbook into statements in one house format, and a number on the wrong line or from the wrong column can look perfectly tidy. On 20 fictional subsidiary workbooks with exact answers (18 countries, five languages, layouts from trial balances to ERP exports, two with errors of their own), can a model write a conversion program for each, with tie-out checks and a second model's look at the PDF sending it back to fix problems? Writers: Claude Sonnet 5.5 and GPT-6.1 Sol; reviewer: Claude Opus 5.5; reference: a fixed keyword mapper. Which check catches which mistake, and does the loop ever change a number to make the checks pass? | All 40 final statements were exactly right (66 amounts and the heading each), at the ceiling for both writers, and no wrong statement ever passed the checks. Sonnet's first programs were right on 20 of 20; GPT's on 16, the other 4 stopped with an error and were fixed in one repair. The keyword mapper got 3 of 20. Both writers kept the subsidiaries' numbers on the two broken workbooks and declared the exact difference. Of 20 planted mistakes, the tie-out checks caught the 8 that broke a total and the visual review caught 19, including wrong units, a near-duplicate company and amounts moved within one subtotal |
 
+## Checking earnings before a sale
+
+A buyer reviewing a service firm needs to know what the firm earned during the year and which of those earnings will recur. A signed retainer can explain why cash came in before work was delivered, while a later amendment can change what the customer owes next month.
+
+| # | Notebook | Goal and question | Headline result |
+|---|---|---|---|
+| 52 | [Can a small model trace earnings back to the evidence?](notebooks/52-qoe-harness/) | Quality-of-earnings reviewers follow contracts, accounting entries and bank records to test the seller's reported earnings. On 30 questions across three fictional deal rooms, does adding automated account totals and matching checks help a small model give correct answers with the right sources? | Both workflows got 8 of 30 amount-and-evidence checks right. The checks helped the model match an easy payout, but it sometimes put a different number in the answer field from the one it calculated in its explanation. |
+
 ## Creating presentations
 
 A deck that supports a decision has to carry the right figures to every slide and lay them out so the choice is
@@ -406,6 +414,7 @@ command-line tool installed and signed in.
 | [28](notebooks/28-monitor-removal-honesty/) | Nothing extra | `NB_LIVE=1`; the prepared conversations are rebuilt only with `NB_REBUILD_TRACES=1` | `OPENROUTER_API_KEY`; `claude`, `codex` |
 | [29](notebooks/29-theory-of-mind/) | Nothing extra; the stories are generated again in code | `NB_LIVE=1`; `N_PAIRS` sets the size; capped at USD 30 of OpenRouter spend and 15,000 `claude`, `codex` and `muse` calls | `OPENROUTER_API_KEY`; `claude`, `codex`, `muse` |
 | [30](notebooks/30-workbook-to-statements/) | Nothing extra; the workbooks are regenerated in a temporary folder and checked against the frozen copies, and every saved program runs again | `NB_LIVE=1`; capped at 400 new calls and USD 60 of Claude list price | `claude`, `codex` |
+| [52](notebooks/52-qoe-harness/) | Nothing extra for cached replay | `NB52_LIVE=1` in a working copy; capped at six fresh calls | `OPENROUTER_API_KEY` |
 | [31](notebooks/31-self-repairing-scrapers/) | Nothing extra; `NB_RERUN_PROGRAMS=1` also runs every saved program again and reports any difference | `NB_LIVE=1` | `OPENROUTER_API_KEY`; `claude`, `codex` |
 | [33](notebooks/judges/33-judge-exam/) | `requirements-replay.txt`; replays all 4,320 judgments and 960 solves from `data/cache_requests.jsonl.gz` | `NB_LIVE=1` runs a small smoke profile; `NB_PROFILE=full` for the frozen exam; $5 OpenRouter cap | `OPENROUTER_API_KEY`; `claude`, `codex`, `muse` |
 | [35](notebooks/judges/35-judge-taste/) | The notebook's own `requirements.txt`; replays all 2,016 judgments from `data/cache/` | `NB_LIVE=1` judges two development pairs by default; `NB_PROFILE=full` for the frozen test; $5 OpenRouter cap | `OPENROUTER_API_KEY`; `claude`, `codex` |
