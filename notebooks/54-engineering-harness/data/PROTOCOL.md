@@ -20,3 +20,61 @@ Fixtures exercise simplified classroom formulas and revision histories. They use
 Ten distinct subscription CLI requests produced nine scored packages on three pilot cases. The CLI confirmed the requested model identifier on all ten replies. All packages were readable and accepted. The integration case logged one calculator timeout followed by a successful retry, shared across its three arms. The separate grader and scripted checks completed on the full fixture set. The live pilot did not collect the full model comparison.
 
 Langfuse could not connect to its local health endpoint during collection. A scoped backfill attempt also received connection refused. All ten requests and replies are preserved in the local cache.
+
+## Development comparison
+
+Before fetching the remaining development replies, select all 12 clean and all
+12 source cases. Preserve the pilot prompts, scorer, shared drafts, and fixed
+model settings. Compare calculator and verification against the matched plain
+review on the clean set. Compare the inventory against the raw packet on the
+source set. Count paired repairs and regressions, final package correctness,
+wrong versus unreadable outcomes, and their failed checks. The original compound
+holdout stays outside this development run. The three-case pilot has already
+been seen, so development comparisons are exploratory.
+
+## Signed-release and installed-cost challenge
+
+The clean development set reached a ceiling in all three review conditions.
+One direct draft was unreadable. For a separate exploratory stress test, freeze
+12 new packets from seed 5402 with four compound classroom formulas, varied
+catalog IDs, near-threshold capacity, installed prices, and row-by-row signed
+release registers. Four packets have a qualifying option, four have no feasible
+option, and four have an unsigned, pending input. Six reviews start from
+natural model drafts and six use a deliberately flawed matching artifact with a
+stale reference, unsupported option, or invented input. Cases and faults were
+fixed before asking the model to revise them. The original compound-case
+holdout remains outside this comparison apart from its previously logged
+single wiring case.
+
+Compare the calculator plus plain review with the same calculator, signed
+input inventory, independent demand recomputation, and an installed-cost
+eligibility check. Give both arms their own one-call revision from exactly the
+same starting artifact. Count correct, wrong and unreadable separately. Compare
+paired repairs and regressions for model and seeded drafts separately. This is
+a bundle comparison. The six intentionally wrong drafts measure recovery from
+prescribed faults. The two challenge conditions share starting evidence,
+including the calculator result computed from the draft's factors. The
+independent feedback recomputes from public files. It has no access to the
+answer key.
+
+### Outcomes and cache ledger
+
+The development run used 66 fresh requests and reused six pilot requests.
+One direct draft correctly calculated 2.25 A but prefixed its JSON with prose.
+All three review conditions produced accepted replies on that same case.
+The scoring parser was retained. A final-line diagnostic accepted the cached
+draft, raising direct development acceptance from 11/12 to 12/12.
+
+The signed-release run used 30 distinct fresh requests. Both review conditions
+passed all twelve cases. The six natural first drafts passed before either
+review, and both conditions corrected all six starting faults. There were no
+regressions. The development run and challenge overlapped briefly, so the
+initial process-level glob counted seven development files written during the
+challenge. The ledger now counts distinct request keys used by each stage.
+
+The collection contains 106 distinct subscription CLI replies, including
+four requests for the original compound wiring check. The evaluator
+reuses the same strict parser and caches offline. Incremental subscription
+spend is unavailable.
+
+Langfuse remained unavailable during both iterations. The scoped backfill again received connection refused. The raw CLI reply cache is complete.
