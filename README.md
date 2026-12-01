@@ -269,7 +269,7 @@ A buyer reviewing a service firm needs to know what the firm earned during the y
 
 | # | Notebook | Goal and question | Headline result |
 |---|---|---|---|
-| 52 | [Can a small model trace earnings back to the evidence?](notebooks/52-qoe-harness/) | Quality-of-earnings reviewers follow contracts, accounting entries and bank records to test the seller's reported earnings. On 30 questions across three fictional deal rooms, does adding automated account totals and matching checks help a small model give correct answers with the right sources? | Both workflows got 8 of 30 amount-and-evidence checks right. The checks helped the model match an easy payout, but it sometimes put a different number in the answer field from the one it calculated in its explanation. |
+| 52 | [Which models can trace earnings back to the evidence?](notebooks/52-qoe-harness/) | Reviewers follow contracts, accounting entries and bank records to test a seller's earnings. On 30 questions across three fictional B2B deal rooms, does giving four models the same records plus automated totals and matching checks improve their source-backed answers? | Luna rose from 14/30 to 17/30 and Muse Spark from 27/30 to 30/30. Qwen scored 8/30 either way. Muse Wonder Full scored 30/30 either way, so the cases reached its ceiling. |
 
 ## Creating presentations
 
@@ -414,7 +414,7 @@ command-line tool installed and signed in.
 | [28](notebooks/28-monitor-removal-honesty/) | Nothing extra | `NB_LIVE=1`; the prepared conversations are rebuilt only with `NB_REBUILD_TRACES=1` | `OPENROUTER_API_KEY`; `claude`, `codex` |
 | [29](notebooks/29-theory-of-mind/) | Nothing extra; the stories are generated again in code | `NB_LIVE=1`; `N_PAIRS` sets the size; capped at USD 30 of OpenRouter spend and 15,000 `claude`, `codex` and `muse` calls | `OPENROUTER_API_KEY`; `claude`, `codex`, `muse` |
 | [30](notebooks/30-workbook-to-statements/) | Nothing extra; the workbooks are regenerated in a temporary folder and checked against the frozen copies, and every saved program runs again | `NB_LIVE=1`; capped at 400 new calls and USD 60 of Claude list price | `claude`, `codex` |
-| [52](notebooks/52-qoe-harness/) | Nothing extra for cached replay | `NB52_LIVE=1` in a working copy; capped at six fresh calls | `OPENROUTER_API_KEY` |
+| [52](notebooks/52-qoe-harness/) | Nothing extra for cached replay | `NB52_LIVE=1` in a working copy; capped at six fresh Qwen calls and 18 CLI calls | `OPENROUTER_API_KEY`, `codex`, `muse` |
 | [31](notebooks/31-self-repairing-scrapers/) | Nothing extra; `NB_RERUN_PROGRAMS=1` also runs every saved program again and reports any difference | `NB_LIVE=1` | `OPENROUTER_API_KEY`; `claude`, `codex` |
 | [33](notebooks/judges/33-judge-exam/) | `requirements-replay.txt`; replays all 4,320 judgments and 960 solves from `data/cache_requests.jsonl.gz` | `NB_LIVE=1` runs a small smoke profile; `NB_PROFILE=full` for the frozen exam; $5 OpenRouter cap | `OPENROUTER_API_KEY`; `claude`, `codex`, `muse` |
 | [35](notebooks/judges/35-judge-taste/) | The notebook's own `requirements.txt`; replays all 2,016 judgments from `data/cache/` | `NB_LIVE=1` judges two development pairs by default; `NB_PROFILE=full` for the frozen test; $5 OpenRouter cap | `OPENROUTER_API_KEY`; `claude`, `codex` |

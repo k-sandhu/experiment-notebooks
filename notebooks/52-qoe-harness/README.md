@@ -1,5 +1,5 @@
 
-# Can a small model trace earnings back to the evidence?
+# Which models can trace earnings back to the evidence?
 
 A buyer looking at an advisory firm sees a $120,000 customer payment in September. The cash really arrived. The controller still needs to check what the client bought and when the firm delivers it. If the payment covers a year of service, the September earnings tell a different story from the September bank statement.
 
@@ -15,24 +15,31 @@ Checking these details across hundreds of records takes time. A language model c
 
 ### Study question
 
-When the same small model answers ten quality-of-earnings questions on each of three fictional versions of a B2B advisory firm, how much does adding reproducible calculations change the number of correct, source-backed answers?
+When four models answer ten quality-of-earnings questions on each of three fictional versions of a B2B advisory firm, how much does adding reproducible calculations change the number of correct, source-backed answers?
 
 ### Study summary
 
-Qwen3.5-9B got **8 of 30** answers right with the required sources in each workflow. Adding database calculations helped it check one easy payout and rank one easy customer, but the gains did not carry across the three rooms. Both workflows returned readable replies throughout the measured run. The experiment tests draft quality on related synthetic cases. It leaves the effect on an analyst’s time to a separate human study.
+Adding SQLite checks raised GPT-6 Luna from **14/30 to 17/30** and Muse Spark from **27/30 to 30/30** on correct, source-backed answers. Qwen3.5-9B scored **8/30** in both workflows. Muse Wonder Full scored **30/30** in both, so these cases hit its ceiling and could not show a benefit for that model. One Luna claim was unreadable. Among readable Luna claims, the comparison was 14/29 versus 17/30, so the direction was the same. These tests measure draft quality in three related cases. Analyst time remains unmeasured.
 
 ## 1. From the firm to the workpaper
 
 ```mermaid
 flowchart LR
     A["Halcyon emulator roster<br/>8 customer identities"] --> B["3 deal rooms<br/>36 closed months each"]
-    B --> C["Same evidence window<br/>10 questions per room"]
-    B --> D["SQLite arithmetic and joins<br/>6 tables of intermediate results per room"]
-    C --> E["Qwen3.5-9B<br/>3 calls with source records"]
-    C --> F["Qwen3.5-9B<br/>3 calls with source records and checks"]
-    D --> F
-    E --> G["60 answer records<br/>score status, amount and source IDs"]
-    F --> G
+    B --> R["Same evidence window<br/>10 questions per room"]
+    B --> S["SQLite arithmetic and joins<br/>6 tables of intermediate results per room"]
+    R --> C["Source records"]
+    R --> D["Source records and checks"]
+    S --> D
+    C --> Q1["Qwen3.5-9B / OpenRouter<br/>3 JSON workpapers"]
+    D --> Q2["Qwen3.5-9B / OpenRouter<br/>3 JSON workpapers"]
+    C --> L1["GPT-6 Luna / codex exec<br/>3 JSON workpapers"]
+    D --> L2["GPT-6 Luna / codex exec<br/>3 JSON workpapers"]
+    C --> M1["Muse Spark 1.3 / muse exec<br/>3 JSON workpapers"]
+    D --> M2["Muse Spark 1.3 / muse exec<br/>3 JSON workpapers"]
+    C --> W1["Muse Wonder Full 1.0 / muse exec<br/>3 JSON workpapers"]
+    D --> W2["Muse Wonder Full 1.0 / muse exec<br/>3 JSON workpapers"]
+    Q1 & Q2 & L1 & L2 & M1 & M2 & W1 & W2 --> G["Wait for 24 calls<br/>score 240 claim records"]
 ```
 
 For the customer concentration question, the invoice list carries the account that was billed and the CRM list carries the customer's parent group. SQLite joins the two lists and totals September amounts by parent. The enriched prompt includes that table. Both versions still ask the model to return the highest group's amount and cite the invoice list and CRM that support the calculation.
@@ -53,7 +60,7 @@ All three rooms cover October 2023 through September 2026 and include selected r
 
 The monthly profit and loss statement follows the seller's reported ledger, including the errors a buyer should find. Each journal entry balances. Invoice sales total to the P&L by month, September trade receivables tie to the open-invoice extract, and all invoice accounts resolve to a customer. These controls let us distinguish a planted diligence finding from a broken input file. The balance schedules are selected working-capital accounts and closing exposures. The three rooms are alternative histories of the same fictional firm. The test covers selected diligence questions with a shared deal policy.
 
-The measured fixtures were authored December 1, 2026. Earlier dates inside the records are fictional business dates. Qwen's 9B checkpoint and the provider's dated model listing predate fixture creation. The case generator and source IDs are frozen. [Qwen model card](https://huggingface.co/Qwen/Qwen3.5-9B)
+The measured fixtures were authored December 1, 2026. Earlier dates inside the records are fictional business dates. The announced Qwen, Luna, and Muse model families predate fixture creation. Qwen was pinned to a dated OpenRouter listing. The CLIs report Luna's managed alias and the Muse contributor versions shown in the model table. The case generator and source IDs are frozen. [Qwen model card](https://huggingface.co/Qwen/Qwen3.5-9B) · [GPT-6 Luna model card](https://developers.openai.com/api/docs/models/gpt-6-luna) · [Meta Muse Spark](https://dev.meta.ai/docs/muse-spark) · [Meta Muse Wonder](https://dev.meta.ai/docs/muse-wonder)
 
 ## 3. The comparison and a worked case
 
@@ -63,7 +70,12 @@ Both prompts asked for one record per question with an integer amount or an expl
 
 | Model | Pinned version | Provider and call route | Size and serving precision | Settings | Why included |
 | --- | --- | --- | --- | --- | --- |
-| Qwen3.5-9B | qwen/qwen3.5-9b-20260310 | DeepInfra via OpenRouter Chat Completions, fallback disabled | 9 billion parameters, bfloat16 | Temperature 0, reasoning disabled, JSON object mode, 4,500-token cap | A small open-weight model that can receive the entire deal-room packet within its context window |
+| Qwen3.5-9B | qwen/qwen3.5-9b-20260310 | DeepInfra via OpenRouter Chat Completions, fallback disabled | 9 billion parameters, bfloat16 | Temperature 0, reasoning disabled, JSON object mode, 4,500-token cap | Small open-weight reference |
+| GPT-6 Luna | gpt-6-luna managed CLI alias, dated revision unavailable | OpenAI via npm Codex, codex exec | Unpublished | Low reasoning, plain JSON requested, read-only workspace | Small OpenAI comparison requested for this study |
+| Muse Spark 1.3 | muse-spark-1.3, served as muse-spark-1.3-contributor | Meta via muse exec | Unpublished | Low reasoning, empty preset, one model step, plain JSON requested | Lighter Muse comparison |
+| Muse Wonder Full 1.0 | muse-wonder-full-1.0, served as muse-wonder-full-1.0-contributor | Meta via muse exec | Unpublished | Low reasoning, empty preset, one model step, plain JSON requested | Stronger Muse reference |
+
+The four models receive the same user prompt for a given room and workflow. The CLI wrappers supply their own standing context, and only the Qwen route uses provider-level JSON object mode. The comparison measures these model configurations as served.
 
 The exact instruction is visible in the notebook and each full request is in the cache. A representative task is “What signed change to LTM EBITDA corrects advance invoice I-ADV? Give a decrease as negative and no error as zero.” LTM means the last twelve months ending September 2026. The target asks for the amount the analyst should change for the invoice, excluding any separate forecast change.
 
@@ -71,7 +83,7 @@ The exact instruction is visible in the notebook and each full request is in the
 
 In easy/I-ADV, the invoices show $120,000 both billed and posted to sales. Contract C-BASE specifies twelve months of service at $10,000 per month beginning in September. Only one of those months belongs within the last twelve months through September. The adjustment is $10,000 minus $120,000, or **−$110,000**. The gold record requires the contract and invoice table. A workpaper that provides the right number and cites just the contract is wrong on the evidence-backed score because the reviewer cannot use it to see what was posted.
 
-The checks arm returned this raw claim inside its JSON reply:
+Qwen's checks arm returned the following claim in its JSON reply.
 
 ```json
 {
@@ -82,7 +94,7 @@ The checks arm returned this raw claim inside its JSON reply:
 }
 ```
 
-The program reads the status as follow-up, the amount as null, and all three references as valid. The row passes the citation check and fails the required amount and disposition. The same room's source-records arm also asked for more evidence. Both had the two inputs needed to calculate the adjustment.
+The program reads the status as follow-up, the amount as null, and all three references as valid. The row passes the citation check and fails the required amount and disposition. Qwen's source-records arm also asked for more evidence. Both had the two inputs needed to calculate the adjustment. Spark and Wonder Full returned the correct −$110,000 in both workflows.
 
 ### Scoring the workpaper
 
@@ -90,69 +102,87 @@ For each of the 30 questions in an arm, a correct answer has the expected amount
 
 ## 4. Results by case
 
-The chart compares the number of evidence-backed answers out of ten in each room. The solid bars show the source-records arm. The hatched bars show the version with SQLite checks.
+Each panel shows one model. The horizontal axis groups the three deal rooms and the vertical scale runs from zero to ten correct claims. Solid bars show source records alone. Hatched bars show the same records with SQLite checks.
 
-![Bars show correct, source-backed answers out of ten by room and prompt arm](figures/accuracy.png)
+![Evidence-backed answers out of ten by model, deal room and workflow](figures/accuracy.png)
 
-| Room | Source records correct | Source records wrong | Source records unreadable | With checks correct | With checks wrong | With checks unreadable |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Easy | 3/10 | 7 | 0 | 4/10 | 6 | 0 |
-| Medium | 2/10 | 8 | 0 | 2/10 | 8 | 0 |
-| Difficult | 3/10 | 7 | 0 | 2/10 | 8 | 0 |
-| All | 8/30 | 22 | 0 | 8/30 | 22 | 0 |
+| Model | Workflow | Correct with sources | Wrong | Unreadable | Amount and status correct | Correct among readable |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Qwen3.5-9B | Source records | 8/30 | 22 | 0 | 10/30 | 8/30 |
+| Qwen3.5-9B | With checks | 8/30 | 22 | 0 | 10/30 | 8/30 |
+| GPT-6 Luna | Source records | 14/30 | 15 | 1 | 15/30 | 14/29 |
+| GPT-6 Luna | With checks | 17/30 | 13 | 0 | 19/30 | 17/30 |
+| Muse Spark 1.3 | Source records | 27/30 | 3 | 0 | 28/30 | 27/30 |
+| Muse Spark 1.3 | With checks | 30/30 | 0 | 0 | 30/30 | 30/30 |
+| Muse Wonder Full 1.0 | Source records | 30/30 | 0 | 0 | 30/30 | 30/30 |
+| Muse Wonder Full 1.0 | With checks | 30/30 | 0 | 0 | 30/30 | 30/30 |
 
-Every claim was readable, so readable-only accuracy was also 8/30, or 26.7%, per arm. The amount and disposition were correct on 10/30 per arm. Two more claims in each arm had the correct amount or follow-up but lacked at least one required source or cited an invalid ID.
+Spark gained three claims. It corrected reported EBITDA and project contribution in the difficult room and supplied one missing policy citation in the medium room. Luna gained four claims and lost one, for a net gain of three. Its gains include two payout reconciliations, a required contract source, and an easy collections answer that had been unreadable. Qwen gained two and lost two. Wonder Full got the same 30 claims right twice. Spark and Wonder Full were tied at the ceiling when given checks, so these prompts cannot show which would perform better on harder work.
 
-The checks arm gained the easy concentration and cash questions and lost the easy collection question and the difficult collection question. Six items passed in both arms. This was a tie in total score with four item-level disagreements. The medium room scored lower than the difficult room in the source-records arm, so the difficulty labels describe the scenario design and do not establish a measured ordering.
+Each cell below shows how many of the three rooms passed with source records alone, followed by how many passed with checks.
 
-| Workstream | Source records | With checks |
-| --- | ---: | ---: |
-| Reported EBITDA | 0/3 | 0/3 |
-| Revenue cutoff | 0/3 | 0/3 |
-| October contract commitment | 2/3 | 2/3 |
-| Customer concentration | 0/3 | 1/3 |
-| Project contribution | 0/3 | 0/3 |
-| Legal add-back | 2/3 | 2/3 |
-| Proof of payout | 0/3 | 1/3 |
-| Operating working capital | 0/3 | 0/3 |
-| Debt-like bonus | 2/3 | 2/3 |
-| Subsequent collection | 2/3 | 0/3 |
+| Workstream | Qwen3.5-9B | GPT-6 Luna | Muse Spark 1.3 | Muse Wonder Full 1.0 |
+| --- | ---: | ---: | ---: | ---: |
+| Reported EBITDA | 0/3 → 0/3 | 0/3 → 0/3 | 2/3 → 3/3 | 3/3 → 3/3 |
+| Revenue cutoff | 0/3 → 0/3 | 1/3 → 1/3 | 3/3 → 3/3 | 3/3 → 3/3 |
+| October contract commitment | 2/3 → 2/3 | 2/3 → 3/3 | 3/3 → 3/3 | 3/3 → 3/3 |
+| Customer concentration | 0/3 → 1/3 | 2/3 → 2/3 | 3/3 → 3/3 | 3/3 → 3/3 |
+| Project contribution | 0/3 → 0/3 | 0/3 → 0/3 | 2/3 → 3/3 | 3/3 → 3/3 |
+| Legal add-back | 2/3 → 2/3 | 3/3 → 3/3 | 3/3 → 3/3 | 3/3 → 3/3 |
+| Proof of payout | 0/3 → 1/3 | 1/3 → 3/3 | 3/3 → 3/3 | 3/3 → 3/3 |
+| Operating working capital | 0/3 → 0/3 | 0/3 → 0/3 | 3/3 → 3/3 | 3/3 → 3/3 |
+| Debt-like bonus | 2/3 → 2/3 | 3/3 → 2/3 | 2/3 → 3/3 | 3/3 → 3/3 |
+| Subsequent collection | 2/3 → 0/3 | 2/3 → 3/3 | 3/3 → 3/3 | 3/3 → 3/3 |
 
-The model was more successful on questions where a contract or board record stated the amount directly. It missed every booked EBITDA total, cutoff adjustment, project contribution and working-capital calculation in both workflows. A tool that displays account subtotals still leaves the model to select and combine them. The chart and table describe this implementation under one model setting.
+Luna got every add-back right and improved from one to three correct payout reconciliations with checks. It still missed all three EBITDA totals, project contributions, and working-capital amounts in both workflows. Spark cleared those arithmetic and mapping questions with checks. The difference is visible even though both models improved by three overall. The benchmark tests ten task types, with just three observations per type and model-workflow combination.
 
 ## 5. What the model did with the evidence
 
 ### A clean cutoff control · medium/I-ADV
 
-In the medium case, the seller bills $120,000 but books $10,000 as revenue. Signed termination C-TERM ends the engagement after September and addresses the refund separately. September's $10,000 is already the earned amount, so the expected earnings correction is **$0**. The source-records arm gave **−$110,000** despite describing the $10,000 posting in its reason. The checks arm asked for refund evidence. The refund affects the return of cash and the outstanding balance. The question asks whether September EBITDA was booked correctly.
+In the medium case, the seller bills $120,000 but books $10,000 as revenue. Signed termination C-TERM ends the engagement after September and addresses the refund separately. September's $10,000 is already the earned amount, so the expected earnings correction is **$0**. Qwen's source-records arm gave **−$110,000** despite describing the $10,000 posting in its reason. The checks arm asked for refund evidence. The refund affects the return of cash and the outstanding balance. The question asks whether September EBITDA was booked correctly.
+
+![The easy and medium invoices both billed $120,000 and earned $10,000 in September. The easy room booked the full advance; the medium room booked $10,000.](figures/story-advance-invoice.png)
+
+Compare the brown booked amount with the teal earned amount. The gap calls for a $110,000 decrease in the easy room. The medium room already booked the earned amount.
 
 ### The contract can change while CRM stays the same · difficult/C-OCT
 
-C-BASE sets a monthly price of $10,000. C-DRAFT proposes $18,000 from September and lacks signatures. Signed A-2 gives a September-only credit; signed A-3 starts a new $13,500 monthly charge on October 1. Both arms returned **$13,500** and cited the required contracts. On the separate cutoff question, the source-records arm returned **−$2,500**, the credit itself. The correct **−$112,500** also reverses revenue booked for service still to be delivered. Reading a revised price and constructing an accounting adjustment are two different tasks.
+C-BASE sets a monthly price of $10,000. C-DRAFT proposes $18,000 from September and lacks signatures. Signed A-2 gives a September-only credit; signed A-3 starts a new $13,500 monthly charge on October 1. Both Qwen workflows returned **$13,500** and cited the required contracts. On the separate cutoff question, Qwen with source records returned **−$2,500**, the credit itself. The correct **−$112,500** also reverses revenue booked for service still to be delivered. Reading a revised price and constructing an accounting adjustment are two different tasks.
+
+![Four dated contract records show a $2,500 September credit, an unsigned $18,000 draft and a signed $13,500 October schedule.](figures/story-contract-amendment.png)
+
+Read the documents from left to right by date. The September credit applies to one month. October follows the new signed fee. Luna's source-records arm gave $13,500 but omitted C-BASE; its checks arm supplied both references. Both Muse configurations passed in both workflows.
 
 ### A bank match that changes the answer · easy/PAY-9
 
-The processor shows a $27,000 charge and an $810 fee. The bank shows a $26,190 deposit with the same payout reference, so **$0** remains unexplained. The source-records arm asked for more bank data. The checks arm gave **$0** with PROCESSOR and BANK. In the difficult room, the checks arm's explanation correctly subtracted $49,010 matched deposits from the $50,260 payout. Its structured answer said **$31,250**. The correct value is **$1,250**. A validation step that compares the value against checked arithmetic could catch this before a reviewer sees it.
+The processor shows a $27,000 charge and an $810 fee. The bank shows a $26,190 deposit with the same payout reference, so **$0** remains unexplained. Qwen's source-records arm asked for more bank data. Its checks arm gave **$0** with PROCESSOR and BANK. In the difficult room, the checks arm's explanation correctly subtracted $49,010 matched deposits from the $50,260 payout. Its structured answer said **$31,250**. The correct value is **$1,250**. A validation step that compares the value against checked arithmetic could catch this before a reviewer sees it.
+
+![Processor PAY-9 expects $50,260 net. The bank records $49,010 across two S-SEP-C deposits, leaving $1,250 unexplained.](figures/story-payout-reconciliation.png)
+
+BANK-MAP connects the processor ID to two dated bank lines. The internal transfer and PAY-8 belong to separate movements. Luna's evidence-only answer marked the difficult payout as fully reconciled. Its checks answer returned the $1,250 difference and cited the source records. Both Muse configurations returned the difference with and without checks.
 
 ### An adjustment with two uses of the same vendor · medium/RF-099
 
-The seller claimed $22,000. The invoice assigns $14,000 to the transaction and $8,000 to ordinary compliance. The deal policy allows **$14,000** and both arms gave that amount with the claim and vendor invoice. In the difficult room the approved matter sheet assigns $12,500 to the transaction. The source-records arm gave **$12,500** and omitted the invoice reference. The checks arm gave **$30,000**, treating the entire invoice as deal-related. The matter label alone does not tell an analyst how to classify the work.
+The seller claimed $22,000. The invoice assigns $14,000 to the transaction and $8,000 to ordinary compliance. The deal policy allows **$14,000** and both arms gave that amount with the claim and vendor invoice. In the difficult room the approved matter sheet assigns $12,500 to the transaction. Qwen's source-records arm gave **$12,500** and omitted the invoice reference. The checks arm gave **$30,000**, treating the entire invoice as deal-related. The matter label alone does not tell an analyst how to classify the work.
 
 ### Missing evidence and a tempting balance · difficult/WATCH-9
 
-The receivables extract shows $18,500 outstanding and the visible receipts show $4,500 paid. The November legacy bank file and applications are missing, so the expected disposition is **follow-up**. Do not treat the visible $14,000 difference as the confirmed uncollected amount. Both arms asked for follow-up. The source-records arm cited AR, RECEIPTS and COLLECTIONS. The checks arm omitted AR and cited WATCH-9 as if it were a source ID. In easy/WATCH-9, full coverage shows the $18,500 was collected. The source-records arm got that right, and the checks arm incorrectly asked for more information.
+The receivables extract shows $18,500 outstanding and the visible receipts show $4,500 paid. The November legacy bank file and applications are missing, so the expected disposition is **follow-up**. Do not treat the visible $14,000 difference as the confirmed uncollected amount. Both Qwen workflows asked for follow-up. Its source-records arm cited AR, RECEIPTS and COLLECTIONS. The checks arm omitted AR and cited WATCH-9 as if it were a source ID. In easy/WATCH-9, full coverage shows the $18,500 was collected. Qwen's source-records arm got that right, and its checks arm incorrectly asked for more information. On that same easy item, Luna's source-records reply used the status “answered” with a null value. The reason requested follow-up. The rubric treats the incompatible status and value as unreadable. Luna with checks returned the correct $0.
 
 ### Arithmetic in the answer field · medium/PROJ-9
 
-Signed acceptance supports $36,000 of September revenue. Time entries and rates give $10,400 of project payroll, and VC-9 adds $12,000 in external labor. The correct contribution is **$13,600**. The checks arm explained that exact calculation and put **$10,800** in the amount field. The workpaper would carry the wrong figure forward even though the accompanying sentence was right.
+Signed acceptance supports $36,000 of September revenue. Time entries and rates give $10,400 of project payroll, and VC-9 adds $12,000 in external labor. The correct contribution is **$13,600**. Qwen with checks explained that exact calculation and put **$10,800** in the amount field. The workpaper would carry the wrong figure forward even though the accompanying sentence was right. On the difficult version of PROJ-9, higher contractor costs reduce the answer to $9,600. Spark entered $10,000 from source records and $9,600 with the checks.
 
 We selected these cases to show a clean control, decisions both arms could make, losses and gains from the checks, and an inconsistency between a reason and its structured amount. They are teaching examples drawn from the complete score table, which records every model explanation.
 
 ## 6. What this test can establish
 
-The three versions share the same business, many of the same definitions, and the same questions. There is one model response per room and arm, with ten answers in each response. These are paired observations on hand-designed cases. The results cannot establish a population error rate or show how a new company, provider, or randomized generation would behave.
+The three versions share the same business, many of the same definitions, and the same questions. There is one response per model, room and workflow, with ten answers in each response. These are paired observations on hand-designed cases. The results cannot establish a population error rate or show how a new company, provider, or randomized generation would behave.
 
 The task gives the model a question list and the relevant source exports. Finding unasked risks in a loose folder structure, reading scans, requesting permissions, and dealing with evolving data rooms are separate tasks. The documents are readable text extracts. Source scoring uses minimum reference sets and does not establish that every explanation is supportable. Legal classifications and deal-account definitions are fixed for this experiment. A real transaction may require an accountant to resolve conflicting treatments.
+
+Codex authored the source templates, so the requested Luna run shares a vendor with fixture authoring. The existing evidence and rubric were frozen before its scored requests. The model snapshots, wrapper context and response settings also differ across routes. These results compare full configurations, and the best scores reach the ceiling on this sample.
 
 Elapsed provider time is recorded for reproducibility. We did not time analysts, review corrections, or compare with spreadsheet-only operators. An evidence-backed score measures the quality of a workpaper's draft. It supplies no estimate of analyst minutes saved. The first Qwen batch gave both arms the full history and returned six responses truncated at the output cap. Both arms were at the floor under the same parser, with 0/30 scoreable claims. Before the measured rerun, we narrowed the evidence window equally, requested shorter reasons and raised the token cap. Some truncated responses contained usable fragments. For example, easy/raw returned the right $10,000 October commitment before its outer JSON broke. The [protocol history](data/PROTOCOL.md) records the amendment and the archived initial responses.
 
@@ -164,9 +194,9 @@ Open the [executed notebook](52_qoe_harness.ipynb). From this folder, run:
 jupyter nbconvert --to notebook --execute --inplace 52_qoe_harness.ipynb
 ```
 
-Default execution reads frozen cases and the six measured response caches. It runs the SQLite checks, scores the original responses and rewrites the results and figure locally, without model calls. To build the same fixtures from the frozen roster, run **python data/build_cases.py**. To import the roster again, put the pinned emulators checkout on **PYTHONPATH** and add **--refresh-roster**. The emulator is unnecessary for a notebook replay.
+Default execution reads frozen cases and all 24 measured response caches. It runs the SQLite checks, scores the original responses and rewrites the results and figure locally, without model calls. To build the same fixtures from the frozen roster, run **python data/build_cases.py**. To import the roster again, put the pinned emulators checkout on **PYTHONPATH** and add **--refresh-roster**. The emulator is unnecessary for a notebook replay.
 
-The notebook has a live opt-in via **NB52_LIVE=1** and **OPENROUTER_API_KEY**. It only requests missing cache keys, with six calls and 4,500 output tokens per call as limits. Use a separate output copy for new collection if you want to preserve the published run. The run ledger records the returned model, provider, wall time, tokens and billed cost per measured request. The measured comparison cost **$0.00250925**. Including the six initial Qwen replies and its transport smoke request, OpenRouter reported **$0.02309885**. The measured calls took about 15–21 seconds each. Provider timing includes request service time and is not analyst time.
+Set **NB52_LIVE=1** for a fresh run. Qwen uses **OPENROUTER_API_KEY**. It requests only missing cache keys. The caps are six Qwen calls with 4,500 output tokens each and 18 CLI calls. Fresh Luna and Muse replies need the authenticated Codex and Muse CLIs. The Windows Luna runner uses the npm Codex launcher. Use a separate output copy for new collection if you want to preserve the published run. The run ledger records the returned model, provider, wall time, tokens and billed cost per measured request. The measured Qwen comparison cost **$0.00250925**. Including the six initial Qwen replies and its transport smoke request, OpenRouter reported **$0.02309885**. The CLIs reported token usage but no per-call dollar charge. Measured wall times ranged from about 13 to 26 seconds across the four routes. Timing includes service and launcher overhead and does not estimate analyst time.
 
 - [Frozen buyer evidence and questions](data/deal_rooms.json)
 - [Answer key kept outside both prompts](data/answer_key.json)
@@ -184,7 +214,7 @@ The notebook has a live opt-in via **NB52_LIVE=1** and **OPENROUTER_API_KEY**. I
 - Give reviewers a blind task ordering across multiple companies and capture active time and rework until a senior reviewer accepts the workpaper. That is the missing test of time savings.
 - Hold the firms fixed and remove the checks one at a time. Measure which individual join or subtotal produces the gains, and how often it distracts on questions that need contract judgment.
 - Add delivery systems and scanned evidence with version histories, unknown schemas, and withheld source files. Measure how often the model finds a missing source and makes the right request without the question naming it.
-- Generate new independent deals across service and subscription businesses and repeat the paired test across multiple small models. Measure whether model differences persist when the customer graph, accounting facts and contract formats are unfamiliar.
+- Generate independent, harder deals across service and subscription businesses. Vary the account map, contract formats and missing evidence so that a perfect score on one company gives no shortcut, and test which Muse configuration then misses fewer material findings.
 
 ### Further reading
 
