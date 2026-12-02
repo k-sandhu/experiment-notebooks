@@ -292,3 +292,39 @@ Terra scored 8/9 direct and 9/9 assisted. Luna scored 0/9 direct and
 all disagreed with a numerical reference. Eight also selected a
 different design and emitted different route geometry. Offline replay
 verified the original settings, responses, and submitted files.
+
+## Version v0.7.0 · Source intake and solver-owned deliverables
+
+After the fixed nine-case test, GPT-6.2 Astra authored four original
+coordination packets. Each has an earlier issue, alternative layouts,
+worksheets and catalogs, and competing written transmittals. The next
+approved plan changes the route. Some governing records stay at their
+earlier issue, and newer files can be superseded, priced for review,
+or held. There is no single machine-ready approved record list in the
+prompt. The author verified that the four new cases regenerate, and
+each approved revised design changes the route pair.
+
+Freeze these packets and compare one direct package request with one
+typed source-selection request per model and case. Use the same Terra
+and Luna pins, CLI version and one-call budget. Both see the same
+attached files and prior issued package. The new harness validates
+the four IDs, resolves the selected files, solves without the answer
+key, and owns the drawing, calculation and templated factual memo.
+Score the source choices and final package separately. Preserve
+invalid selections and unreadable responses. Four controls compile
+from the reference source IDs. No general shell or web tool is used.
+Budget 16 new CLI invocations. The memos are graded for facts and
+consistency, rather than for prose quality.
+
+The four new packets contain 24 waypoints, 37 directed or bidirectional
+segments and 16 project files at revision time. Terra passed 4/4 in both
+conditions. Luna passed 2/4 direct and 4/4 when it selected the inputs
+and the solver wrote all three files. All tested model outputs were
+readable. The four reference-source compiler controls passed.
+
+The gate audit reused approved engineering attachments with three
+transmittal types per case. The v0.7.0 compiler returned packages for
+all 12 attempts, including four drafts and four outdated releases. The
+frozen scorer flags the wrong transmittal, but the writer was not yet
+prevented from issuing it. These are controlled gate checks, separate
+from the 16 model calls.

@@ -24,7 +24,7 @@ specifications, the reported ratios, and whether the two saved files agree.
 
 ## Question and study summary
 
-When does giving an engineering assistant a calculator, a source inventory, or an independent check improve the package it submits? We created **81 original fictional projects** across structural, civil, electrical, and mechanical engineering. We graded 24 development cases, 12 signed-release cases, and 12 mid-job revision cases with separately saved calculation and memo files. Nine more cases add native CAD plans. A further 24 cases are reserved for compound-workflow evaluation, with one used to check the runner and retry mechanism.
+When does giving an engineering assistant a calculator, a source inventory, or an independent check improve the package it submits? We created **85 original fictional projects** across structural, civil, electrical, and mechanical engineering. We graded 24 development cases, 12 signed-release cases, and 12 mid-job revision cases with separately saved calculation and memo files. Nine more cases add native CAD plans. A further 24 cases are reserved for compound-workflow evaluation, with one used to check the runner and retry mechanism.
 
 On the development cases, plain review, calculator-assisted review, and independent recalculation each passed **12/12** clean cases. The raw and inventory-assisted source conditions also passed **12/12** each. The only failed submission was a direct reply that gave a correct calculation and then put a paragraph before its JSON. **On the challenge, calculator review accepted **12/12** and evidence review accepted **12/12**. Every paired decision on package acceptance agreed.
 
@@ -38,6 +38,8 @@ On the smaller-model replay, **Haiku 5.5** passed **6/9** direct and **7/9** wit
 
 The same CAD comparison gave **GPT-6.1 Terra** 8/9 direct and 9/9 assisted and **GPT-6 Luna** 0/9 direct and 9/9 assisted.
 
+On four new coordination packets, Terra passed 4/4 direct and 4/4 with solver-owned output and Luna passed 2/4 direct and 4/4 with solver-owned output.
+
 ## Contents
 
 1. [The project packets](#1-the-project-packets)
@@ -48,13 +50,14 @@ The same CAD comparison gave **GPT-6.1 Terra** 8/9 direct and 9/9 assisted and *
 6. [How the component cases compare with Kaggle](#6-how-the-component-cases-compare-with-kaggle)
 7. [CAD change orders across three deliverables](#7-cad-change-orders-across-three-deliverables)
 8. [How much does the harness help smaller models?](#8-how-much-does-the-harness-help-smaller-models)
-9. [What remains uncertain](#9-what-remains-uncertain)
-10. [Reproduce the work](#10-reproduce-the-work)
-11. [Future work and further reading](#11-future-work-and-further-reading)
+9. [Coordinating a late change across conflicting project records](#9-coordinating-a-late-change-across-conflicting-project-records)
+10. [What remains uncertain](#10-what-remains-uncertain)
+11. [Reproduce the work](#11-reproduce-the-work)
+12. [Future work and further reading](#12-future-work-and-further-reading)
 
 ~~~mermaid
 flowchart LR
-    A["81 original packets"] --> B["24 development cases"]
+    A["85 original packets"] --> B["24 development cases"]
     A --> C["12 signed-release challenge cases"]
     A --> D["24 compound cases, one used for a runner check"]
     B --> E["72 CLI requests, 72 scored packages"]
@@ -72,7 +75,9 @@ flowchart LR
     U --> Qsmall["36 smaller-model requests · 9 solver-only packages"]
     Qsmall --> I
     V --> I
-    K["81 frozen answer keys"] --> I
+    A --> CO["4 coordination cases · 16 model invocations"]
+    CO --> I
+    K["85 frozen answer keys"] --> I
     I --> J["Paired outcomes and case-level failure analysis"]
 ~~~
 
@@ -420,7 +425,64 @@ For cad-01, its direct package failed drawing.option, calculation.option, memo.o
 
 All 36 replies were readable.
 
-## 9. What remains uncertain
+## 9. Coordinating a late change across conflicting project records
+
+A drawing may be approved for measuring quantities and still be out of scope for the next release.
+A transmittal can approve a survey revision while leaving older pressure or capacity criteria in
+force. The agent needs to establish which records apply before it calculates the new route. Four
+new original cases authored by GPT-6.2 Astra test this handoff with fictional project correspondence,
+dated transmittals, competing files, and constrained route selection.
+
+In the direct condition, Terra or Luna reads the project packet and submits the revised drawing,
+calculation, and memo. In the new harness, the model submits four typed selections: the effective
+release, plan, method, and catalog. The compiler resolves those recorded selections, solves the
+coupled engineering problem, and writes the DXF, calculation, and factual memo. The model does
+not retype computed coordinates or numerical values. A rejected selection is kept as a gate
+failure and emits no package. Both conditions see the same project packet and earlier issued
+files, and both get one CLI invocation at low effort. Each final package is graded against the
+same frozen reference. The new contract intentionally gives the model a smaller job.
+
+~~~mermaid
+flowchart TD
+    E["Earlier issue plus disputed change records"] --> D["One model call · draft all three files"]
+    E --> T["One model call · choose four governing records"]
+    T --> C["Gate the selected records and solve from them"]
+    C --> O["Compiler writes DXF, calculation and factual memo"]
+    D --> G["Grade submitted geometry, metrics, sources and memo"]
+    O --> G
+~~~
+
+| Model | Condition | Correct | Readable wrong | Unreadable | Source selections correct |
+|---|---|---:|---:|---:|---:|
+| Terra | Direct package | 4/4 | 0 | 0 | 4/4 |
+| Terra | Source intake and solver | 4/4 | 0 | 0 | 4/4 |
+| Luna | Direct package | 2/4 | 2 | 0 | 3/4 |
+| Luna | Source intake and solver | 4/4 | 0 | 0 | 4/4 |
+
+![Accepted direct and solver-owned packages on coordination cases](figures/professional_cad_outcomes.png)
+
+The bars count complete packages that passed all checks. A model can find the right files and
+still emit incorrect geometry, and a correct solver cannot compensate for an incorrect source
+choice. Source selection is scored separately to locate the failure.
+
+Terra repaired 0 paired packages and regressed on 0.
+
+Luna repaired 2 paired packages and regressed on 0.
+
+In coord-02, Luna's direct package failed drawing.option, calculation.option, memo.option, calculation.metrics, memo.metrics, calculation.sources, drawing.routes, drawing.keepouts, memo.withdraw_previous_option. The compiler produced the correct recorded design after the model selected CI-D23.csv and CI-W23.json. [Drafted DXF](data/professional_cad_runs/coord-02/luna/solver_owned/drawing.dxf) · [Memo](data/professional_cad_runs/coord-02/luna/solver_owned/memo.md)
+
+There were 0 unreadable invocations. The solver-owned arms selected the wrong source set on 0 cases. The four approved-input compiler controls passed.
+
+The seeded gate audit deliberately combined the reference attachments with a draft transmittal or the
+old R1 transmittal. Version v0.7.0 could compile all eight wrong-release selections because its intake
+checked filenames and transmittal identity. It left approval to the model. The [gate audit](data/release_gate_v070.json)
+preserves those outcomes.
+
+These are four fictional packets with specified engineering rules. The result measures whether
+splitting source interpretation from engineering computation helps on these cases. It does
+not assess open-ended code interpretation or how persuasive the templated memo is.
+
+## 10. What remains uncertain
 
 The development benchmark reached a ceiling on all engineering decisions after accounting for one format failure. The challenge uses a small set with supplied formulas and a precisely specified release register. Its evidence checker knows these domain rules in advance, and the inventory, recomputation, and eligibility check arrive together. Any observed gain would apply to that bundle. We have only one run per condition and case.
 
@@ -428,7 +490,7 @@ The two kinds of challenge draft serve different purposes. Natural drafts reflec
 
 The mid-job test writes separate calculation and memo JSON files from one structured reply. The visible engineering drawings are derived views. The CAD study adds native DXF output. External standards, 3D coordination, and editing models directly in a CAD application remain open. Evidence from these fictional exercises does not qualify a design for real engineering use. The [protocol](data/PROTOCOL.md) records when comparisons and failure injections were set, what was collected, and the tracing outage.
 
-## 10. Reproduce the work
+## 11. Reproduce the work
 
 In the notebook directory, with Python, Jupyter, requests, jsonschema, ezdxf, and matplotlib installed, replay the saved results:
 
@@ -441,6 +503,7 @@ python cad.py
 python cad.py --pack network
 python small_cad.py
 python small_cad.py --backend openai
+python professional_cad.py
 jupyter nbconvert --to notebook --execute --inplace 54_engineering_harness.ipynb
 ~~~
 
@@ -460,7 +523,9 @@ The smaller-model comparison used 36 matched subscription CLI invocations, with 
 
 The Codex comparison collected 36 invocations. Four access errors from the older CLI are archived as a separate preflight. [Results](data/codex_cad_chatgpt_results.json) · [Harness versions](VERSIONS.md)
 
-## 11. Future work and further reading
+The new coordination comparison collected 16 subscription CLI invocations and replays its case pack from cache. Inspect the [results](data/professional_cad_results.json), [compiler controls](data/professional_cad_controls.json), and [harness version history](VERSIONS.md).
+
+## 12. Future work and further reading
 
 ### Future work
 

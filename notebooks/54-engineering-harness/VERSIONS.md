@@ -13,6 +13,7 @@ Each version tag pins the code, notebook, original inputs, request cache, and ou
 | [v0.5.0](https://github.com/k-sandhu/experiment-notebooks/tree/engineering-harness/v0.5.0/notebooks/54-engineering-harness) | Haiku controls | Haiku 5.5 improved from six to seven of nine. Haiku 4.5 improved from four to nine. The solver-only control passed nine of nine. |
 | [v0.6.0](https://github.com/k-sandhu/experiment-notebooks/tree/engineering-harness/v0.6.0/notebooks/54-engineering-harness) | First Terra and Luna CLI adapter | The app-bundled Codex CLI and ChatGPT authentication rejected both requested IDs. Four cached preflight calls produced no scored artifacts. |
 | [v0.6.1](https://github.com/k-sandhu/experiment-notebooks/tree/engineering-harness/v0.6.1/notebooks/54-engineering-harness) | Paired Terra and Luna, newer Codex CLI | GPT-6.1 Terra went from 8/9 to 9/9. GPT-6 Luna went from 0/9 to 9/9. |
+| [v0.7.0](https://github.com/k-sandhu/experiment-notebooks/tree/engineering-harness/v0.7.0/notebooks/54-engineering-harness) | Typed source intake and solver-owned deliverables | Terra 4/4 direct to 4/4 compiled. Luna 2/4 direct to 4/4 compiled. Eight wrong-release controls still compiled. |
 
 ## Recording a change
 
