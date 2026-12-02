@@ -328,3 +328,22 @@ all 12 attempts, including four drafts and four outdated releases. The
 frozen scorer flags the wrong transmittal, but the writer was not yet
 prevented from issuing it. These are controlled gate checks, separate
 from the 16 model calls.
+
+## Version v0.7.1 · Approved R2 transmittal required
+
+Gate the compile step on the project's R2 header and the explicit
+approval marker in these authored transmittals. Replay the identical
+16 cached model calls and four reference-source controls. Score files
+and preserve the originally submitted DXFs at their tagged versions.
+Replay regenerated file content yielded the same geometry and issue
+stamps, although ezdxf reordered two non-geometry class records.
+
+In the repeated seeded audit, all four approved transmittals compiled,
+and all eight draft or outdated transmittals were blocked. A further
+four stale-plan selections paired with a valid approved transmittal
+still compiled and failed the source reference. The gate validates
+transmittal approval. It cannot establish attachment scope from the
+free-form coordination messages.
+
+Langfuse was unavailable. A scoped backfill received connection refused.
+All requested model replies are preserved with their complete requests.
