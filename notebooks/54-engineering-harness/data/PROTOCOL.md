@@ -139,3 +139,74 @@ after revision. The initial thermal-02 issue incorrectly claimed it
 needed an input, so neither correct revised memo had an earlier issued
 option to withdraw. The scoped Langfuse backfill received connection
 refused. Raw responses and separate output files were saved locally.
+
+## 2026-12-02 · Native CAD revision study
+
+GPT-6.2 Astra authored six original routing projects, two each for
+chilled-water teaching loops, gravity channels and sensor conduits.
+Each project has a signed revision that changes spatial constraints and
+numerical demand. Compare one plain review with one independently
+verified review using the same saved R1 drawing, calculation and memo
+and the same effective public files. Use Claude Sonnet 5.5 at low effort
+and the existing schema-bounded subscription CLI. Budget 18 invocations,
+one R1 and two R2 calls per case. The verifier reads only public files
+and supplies its recomputed route, keepout and numerical results.
+The frozen reference shares the verifier's exercise equations.
+
+The schema constrains the geometric entities and artifact data. Write
+the model's values directly to a metre-unit R2010 DXF, JSON calculation
+and Markdown memo, with no geometry inferred from the selected option.
+Open and grade all three files after writing. Score exact tagged vertex
+sequences within 0.0001 m, active rectangular boundaries, governing
+metrics, source IDs, and withdrawal of the prior option. Separate
+unreadable packages from readable wrong results. Check each case with
+correct reference files, stale DXF geometry and a missing memo before
+collection. The PLE task catalogue serves as comparison only.
+
+### Pre-collection unit correction and harder candidate sets
+
+The aborted four-candidate wiring trial assigned metre units by default,
+while the authored briefs declared centimetres or decimetres. Its cached
+responses and frozen packets are preserved for audit and excluded from the
+comparison. The corrected requests use the authored plan units without
+converting vertices. DXF units are written explicitly and checked when the
+file is read. The vertex tolerance is 0.0001 of the declared plan unit.
+
+Before collecting the corrected requests, expand each case to 12 candidate
+assemblies. Eight are feasible initially and five are feasible after the
+revision. The new candidates vary clearances, lengths, bends, prices and
+capacity. Confirm all 12 releases have a unique winner and each revised
+winner differs from the original. All primary outcomes and the matched
+review protocol stay as declared above.
+
+### Graph-routing cases after the catalogue ceiling
+
+The six corrected catalogue cases passed in both R2 arms. Freeze
+three additional GPT-6.2 Astra cases with 20 waypoints and 31 physical
+edges each. The model must build two routes from the active graph,
+avoidable keepouts, and authored shared-edge and capacity constraints.
+A change order alters the network geometry and numerical conditions.
+The deterministic solver enumerates thousands of route pairs and
+ranks jointly feasible pairs by the documented unrounded cost. The
+published test remains paired at one equal-budget invocation per arm.
+Nine additional CLI invocations are planned. Keep catalogue and graph
+results separate. A graph path contains all visited nodes even when
+two consecutive segments are collinear.
+
+### Native CAD collection and results
+
+The excluded wiring trial left 12 cached calls. Its requests and frozen
+case packets remain in the repository. The two corrected packs collected
+27 schema-valid packages. Both corrected catalogue reviews passed all six
+revisions. Verified review passed all three network revisions and plain
+review passed none. Two plain drawing plans differed from the reference,
+and the third matched the DXF but reported four bends instead of three in
+both the calculation and memo. All three pairs therefore changed from
+incorrect to correct under independent verification. Both arms received
+the same original files and one review invocation. The verifier supplied
+the solved plan and calculated figures from the public case files. Offline
+replay recreates the three native artifacts per run.
+
+Langfuse was unavailable for native CAD collection. A scoped backfill attempt
+received connection refused. Both scored packs and the excluded wiring
+calls are preserved in the local reply cache.
