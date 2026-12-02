@@ -8,6 +8,7 @@ from cad import (
 )
 from cad_cases import evaluate_cad
 from cad_networks import evaluate_network
+from codex_cad import CODEX_MODELS, CodexCollector
 
 SMALL_MODELS = {
     "haiku55": "claude-haiku-5-5",
@@ -66,7 +67,8 @@ def small_case(case, prepared, label, collector):
     return rows
 
 def run_small(cases, models, live=False, workers=1):
-    collectors = {model: Collector(live=live, model=SMALL_MODELS[model]) for model in models}
+    collectors = {label: (CodexCollector(live=live, model=CODEX_MODELS[label]) if label in CODEX_MODELS
+                          else Collector(live=live, model=SMALL_MODELS[label])) for label in models}
     prepared = {case["id"]: prepare_small_case(case) for case in cases}
     def run(job):
         case, model = job
@@ -81,17 +83,22 @@ def run_small(cases, models, live=False, workers=1):
 def small_cli():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true")
-    parser.add_argument("--models", nargs="+", choices=tuple(SMALL_MODELS), default=list(SMALL_MODELS))
+    parser.add_argument("--backend", choices=("anthropic", "openai"), default="anthropic")
+    parser.add_argument("--models", nargs="+", choices=tuple(SMALL_MODELS | CODEX_MODELS))
     parser.add_argument("--workers", type=int, default=1, choices=range(1, 7))
     parser.add_argument("--limit", type=int, default=N_CASES, choices=range(1, N_CASES + 1))
     args = parser.parse_args()
-    models = list(dict.fromkeys(args.models))
+    available = SMALL_MODELS if args.backend == "anthropic" else CODEX_MODELS
+    models = list(dict.fromkeys(args.models or available))
+    if not set(models) <= available.keys():
+        parser.error("--models must use the chosen backend")
     cases = load_small_cases()[:args.limit]
     rows, control = run_small(cases, models, args.live, args.workers)
-    suffix = "" if args.limit == N_CASES and models == list(SMALL_MODELS) else (
+    prefix = "small_cad" if args.backend == "anthropic" else "codex_cad"
+    suffix = "" if args.limit == N_CASES and models == list(available) else (
         f"_first_{args.limit}_{'_'.join(models)}")
-    save_json(DATA / f"small_cad_results{suffix}.json", rows)
-    save_json(DATA / f"small_cad_solver{suffix}.json", control)
+    save_json(DATA / f"{prefix}_results{suffix}.json", rows)
+    save_json(DATA / f"{prefix}_solver{suffix}.json", control)
     print(f"{len(rows)} model packages and {len(control)} no-model packages graded.")
     print("Incremental subscription spend unavailable.")
 
