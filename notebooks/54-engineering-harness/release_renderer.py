@@ -41,12 +41,26 @@ def box(ax, x, y, width, height, label="", color=PALE):
     if label:
         ax.text(x + width / 2, y + height / 2, label, ha="center", va="center", color=INK, fontsize=10)
 
-def draw_system(ax, family):
+def draw_system(ax, family, assembly=False, option=None):
     ax.set(xlim=(0, 10), ylim=(0, 6), xticks=[], yticks=[])
     ax.set_facecolor("#f4f8fa")
     for spine in ax.spines.values():
         spine.set_color("#b4c5d1")
-    if family == "fixture":
+    if family == "fixture" and assembly:
+        parts = option.split("+") if option and option.count("+") == 2 else ("Base", "Joint", "Arm")
+        box(ax, 1.05, .8, 2.35, .34, color="#c9dce6")
+        box(ax, 1.72, 1.14, 1.02, 2.56, color="#d6e5ec")
+        box(ax, 2.74, 3.08, 1.12, .72, color="#bdd9e7")
+        box(ax, 3.86, 3.22, 4.48, .44, color="#d9edf4")
+        for x in (3.0, 3.59):
+            ax.add_patch(Circle((x, 3.45), .073, facecolor=INK))
+        flow(ax, (7.78, 5.13), (7.78, 3.73))
+        ax.text(7.78, 5.37, "Payload", color=INK, fontsize=10, ha="center")
+        for x, y, part, role in ((1.32, 2.24, parts[0], "base"), (3.31, 2.79, parts[1], "joint"),
+                                 (6.16, 2.89, parts[2], "reach")):
+            ax.text(x, y, f"{part} {role}", ha="center", va="center", fontsize=9, color=INK)
+        ax.text(6.7, .92, "Fixed base · single free end", ha="center", fontsize=10, color=INK)
+    elif family == "fixture":
         box(ax, 1.4, 2.6, 7.2, 0.42, "Rail")
         for x in (2.25, 7.75):
             ax.add_patch(Polygon([(x, 2.58), (x - 0.36, 1.65), (x + 0.36, 1.65)],
@@ -111,7 +125,7 @@ def render_release(case, directory, destination, previous=None, label="Independe
     figure.text(.057, .895, f"{case['id']} · {label} · {calc['revision']} calculation",
                 fontsize=11, color=BLUE)
     diagram = figure.add_axes((.055, .24, .57, .59))
-    draw_system(diagram, family)
+    draw_system(diagram, family, assembly, option)
     figure.text(.057, .215, "Concept drawing", fontsize=8.5, color=BLUE)
     figure.text(.665, .793, option or DECISIONS[calc["decision"]],
                 fontsize=16 if assembly and option else 20, weight="bold", color=INK)
