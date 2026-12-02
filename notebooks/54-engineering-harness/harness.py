@@ -284,7 +284,7 @@ def trace(connection, cache_key, request, response, start, end):
     if not connection:
         return
     host, auth = connection
-    values = {"langfuse.observation.type": "generation", "langfuse.observation.model.name": MODEL,
+    values = {"langfuse.observation.type": "generation", "langfuse.observation.model.name": request["model"],
               "langfuse.observation.input": request, "langfuse.observation.output": response,
               "langfuse.trace.name": "54 engineering harness", "langfuse.environment": "notebook",
               "langfuse.trace.metadata.notebook": NOTEBOOK, "langfuse.trace.metadata.cache_key": cache_key,
@@ -303,12 +303,13 @@ def trace(connection, cache_key, request, response, start, end):
         pass
 
 class Collector:
-    def __init__(self, live=False):
+    def __init__(self, live=False, model=MODEL):
+        self.model = model
         self.live = live
         self.connection = tracing() if live else None
 
     def call(self, case, step, prompt, repeat=0, schema=None):
-        request = {"case": case["id"], "step": step, "repeat": repeat, "model": MODEL,
+        request = {"case": case["id"], "step": step, "repeat": repeat, "model": self.model,
                    "effort": EFFORT, "timeout_s": TIMEOUT, "protocol": PROTOCOL, "prompt": prompt,
                    "tools": [], "settings": {"disableAllHooks": True}}
         if schema is not None:
@@ -322,7 +323,7 @@ class Collector:
             return row
         if not self.live:
             raise FileNotFoundError(f"No cached reply for {case['id']} / {step} (repeat {repeat})")
-        command = [shutil.which("claude") or "claude", "-p", "--model", MODEL, "--effort", EFFORT,
+        command = [shutil.which("claude") or "claude", "-p", "--model", self.model, "--effort", EFFORT,
                    "--tools", "", "--strict-mcp-config", "--setting-sources", "",
                    "--settings", json.dumps(request["settings"]), "--no-session-persistence",
                    "--output-format", "json"]

@@ -185,10 +185,13 @@ def cad_prompt(files, previous=None, verification=None):
 
 def collect_cad(case, arm, prompt, key, schema, old_option, collector):
     row = collector.call(case, f"{CAD_STAGE}-{arm}", prompt, schema=schema)
+    folder = DATA / "cad_runs" / case["id"] / arm
+    return materialize_cad_result(case, arm, row, key, schema, old_option, folder)
+
+def materialize_cad_result(case, arm, row, key, schema, old_option, folder):
     response = row["response"] or {}
     bundle = response.get("structured_output") if not row["error"] else None
     validation = package_errors(bundle, schema)
-    folder = DATA / "cad_runs" / case["id"] / arm
     if validation:
         verdict = {"status": "unreadable", "failed": validation}
     else:
