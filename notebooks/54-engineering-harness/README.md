@@ -12,6 +12,21 @@ One way to use a language model is to hand it the worksheet and ask for the comp
 
 The software that passes the project materials to the model, handles tool results, and collects the package is the **agent harness**. We want to know which steps, if any, make a package more likely to survive review without avoidable work for a person.
 
+### A design and its revision
+
+This schematic follows a load from the two inputs to a support choice. Orange highlights the
+revised payload. The old support was adequate at 145 N of demand and fails the revised
+188.1 N minimum capacity. The calculation and memo must carry the same choice after the update.
+
+![Concept schematic of a lab fixture whose revised payload makes the original support inadequate](figures/design_revision.png)
+
+The [design manifest](data/design_example.json) contains the labels, arrows, and revision notes.
+Regenerate the PNG with the following command from this notebook's directory.
+
+~~~sh
+python renderer.py data/design_example.json figures/design_revision.png
+~~~
+
 ## Question and study summary
 
 When does giving an engineering assistant a calculator, a source inventory, or an independent check improve the package it submits? We created **60 original fictional projects** across structural, civil, electrical, and mechanical engineering. We graded **24 development cases**, then tested matched reviews on **12 harder cases**. The other 24 original cases are reserved for compound-workflow evaluation. One of those cases was used to check the runner and retry mechanism.
