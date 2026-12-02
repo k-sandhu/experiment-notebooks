@@ -14,6 +14,13 @@ from harness import DATA, parse, read_json, save_json, trace, tracing
 
 CODEX_MODELS = {"terra": "gpt-6.1-terra", "luna": "gpt-6-luna"}
 
+def cli_executable():
+    npm = Path(os.environ.get("APPDATA", str(Path.home()))) / "npm" / "node_modules" / "@openai" / "codex"
+    installed = sorted(npm.glob("node_modules/@openai/codex-win32-*/vendor/*/bin/codex.exe"))
+    if not installed:
+        installed = sorted(npm.glob("node_modules/@openai/codex-win32-*/vendor/*/codex/codex.exe"))
+    return str(installed[0]) if installed else (shutil.which("codex.exe") or shutil.which("codex") or "codex")
+
 class CodexCollector:
     def __init__(self, live=False, model=CODEX_MODELS["terra"]):
         self.model = model
@@ -23,7 +30,8 @@ class CodexCollector:
     def call(self, case, step, prompt, repeat=0, schema=None):
         request = {
             "case": case["id"], "step": step, "repeat": repeat, "prompt": prompt, "model": self.model,
-            "json_schema": schema, "backend": "codex exec", "protocol": "small-cad-codex-v1",
+            "json_schema": schema, "backend": "codex exec", "protocol": "small-cad-codex-v2",
+            "auth": "chatgpt", "cli_version": "0.160.1",
             "effort": "low", "timeout_s": 150, "sandbox": "read-only",
             "tools": {"shell_tool": False, "web_search": "disabled"},
             "ignore_user_config": True, "ephemeral": True,
@@ -50,7 +58,7 @@ class CodexCollector:
                 schema_path = folder / "schema.json"
                 save_json(schema_path, schema)
                 command = [
-                    shutil.which("codex.exe") or shutil.which("codex") or "codex",
+                    cli_executable(),
                     "exec", "--ephemeral", "--ignore-user-config", "--ignore-rules",
                     "--skip-git-repo-check", "--sandbox", "read-only", "--disable", "shell_tool",
                     "-c", 'web_search="disabled"', "-c", 'model_reasoning_effort="low"',
@@ -70,6 +78,8 @@ class CodexCollector:
                 error = f"CLI exit {process.returncode}"
             elif resolved != self.model:
                 error = "The Codex CLI did not confirm the requested model"
+            elif f"OpenAI Codex v{request['cli_version']}" not in process.stderr:
+                error = "The Codex CLI version differs from the pinned runner"
             if resolved:
                 response["modelUsage"] = {resolved: {}}
         except subprocess.TimeoutExpired:

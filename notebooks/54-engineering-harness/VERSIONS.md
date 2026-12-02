@@ -12,6 +12,7 @@ Each version tag pins the code, notebook, original inputs, request cache, and ou
 | [v0.4.0](https://github.com/k-sandhu/experiment-notebooks/tree/engineering-harness/v0.4.0/notebooks/54-engineering-harness) | Native DXF, calculation, and memo | Both reviews passed the six prescribed cases. Plain review passed zero of three networks and verification passed all three. The excluded DXF unit trial stays in the cache. |
 | [v0.5.0](https://github.com/k-sandhu/experiment-notebooks/tree/engineering-harness/v0.5.0/notebooks/54-engineering-harness) | Haiku controls | Haiku 5.5 improved from six to seven of nine. Haiku 4.5 improved from four to nine. The solver-only control passed nine of nine. |
 | [v0.6.0](https://github.com/k-sandhu/experiment-notebooks/tree/engineering-harness/v0.6.0/notebooks/54-engineering-harness) | First Terra and Luna CLI adapter | The app-bundled Codex CLI and ChatGPT authentication rejected both requested IDs. Four cached preflight calls produced no scored artifacts. |
+| [v0.6.1](https://github.com/k-sandhu/experiment-notebooks/tree/engineering-harness/v0.6.1/notebooks/54-engineering-harness) | Paired Terra and Luna, newer Codex CLI | GPT-6.1 Terra went from 8/9 to 9/9. GPT-6 Luna went from 0/9 to 9/9. |
 
 ## Recording a change
 
