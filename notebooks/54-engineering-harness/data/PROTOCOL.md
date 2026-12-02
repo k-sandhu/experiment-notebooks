@@ -259,3 +259,23 @@ from cache. There were 36 distinct model invocations. No retries
 were added to the paired outcomes. The CLI was run under a subscription,
 so incremental spend is unavailable. The notebook and runner replay
 from cache. The local Langfuse service refused the backfill connection.
+
+## Terra and Luna paired CAD comparison
+
+Replay the same nine cases and the same frozen prior issues, prompts,
+schema, deterministic verification, and grader as the Haiku experiment.
+Use GPT-6.1 Terra (gpt-6.1-terra) and GPT-6 Luna (gpt-6-luna) at low
+effort through codex exec. Disable shell and web access and use ephemeral
+read-only sessions. Match one direct and one verifier-assisted invocation,
+with a 150-second timeout. Confirm the selected model from the CLI
+banner. Record 36 results and retain each submitted artifact and raw
+response. The Claude and Codex CLIs enforce their schema through their
+own mechanisms. Harness effects are within-model comparisons. The
+first case in each model also checks route availability; its cached
+responses will count in the final nine.
+
+The preflight used app-bundled Codex CLI 0.142.4 and its existing ChatGPT
+login. The response service returned model_not_found with subreason
+model_not_in_accessible_catalog for both IDs in both conditions. This
+operational outcome yielded no model answers. Preserve all four requests
+and replies under version v0.6.0 before testing any alternative route.
