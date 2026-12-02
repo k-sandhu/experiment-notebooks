@@ -16,6 +16,7 @@ Each version tag pins the code, notebook, original inputs, request cache, and ou
 | [v0.7.0](https://github.com/k-sandhu/experiment-notebooks/tree/engineering-harness/v0.7.0/notebooks/54-engineering-harness) | Typed source intake and solver-owned deliverables | Terra 4/4 direct to 4/4 compiled. Luna 2/4 direct to 4/4 compiled. Eight wrong-release controls still compiled. |
 | [v0.7.1](https://github.com/k-sandhu/experiment-notebooks/tree/engineering-harness/v0.7.1/notebooks/54-engineering-harness) | Fail-closed approval marker for R2 | Blocked all eight draft or outdated transmittal controls. All approved controls and measured scores were unchanged. Four stale attachments still compiled under an approved transmittal. |
 | [v0.8.0](https://github.com/k-sandhu/experiment-notebooks/tree/engineering-harness/v0.8.0/notebooks/54-engineering-harness) | 3-route, 2-mode planning and attachment-scope binding | Terra passed 3/4 direct and 4/4 with the scope-bound solver. Luna passed 1/4 direct and 4/4 with the scope-bound solver. Blocked 20/20 seeded wrong scopes. |
+| [v0.9.0](https://github.com/k-sandhu/experiment-notebooks/tree/engineering-harness/v0.9.0/notebooks/54-engineering-harness) | Five public change-order packets without an issuer register | Terra 3/5 direct and 3/5 with the harness. Luna 0/5 direct and 0/5 with the harness. All five Luna worksheets were blocked for invalid source operands. |
 
 ## Recording a change
 

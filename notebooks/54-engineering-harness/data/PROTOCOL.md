@@ -393,3 +393,61 @@ An isolated replay with only the frozen packets and 16 response files
 produced the same results, controls, and native artifact contents,
 without adding requests. Langfuse backfill was unavailable locally.
 The version tag preserves the original submitted drawing files.
+
+## Public change-order packets without an issuer register (v0.9.0)
+
+2026-12-02, before model calls. Freeze five public agenda packet excerpts
+and a hand-checked reference, including South Gate CO 1 Final, Dayton
+CO 1, Menasha CO 1 Final, Tracy CO 2 and Middleton CO 8. These selected
+records exercise genuine document inconsistencies, incomplete authority,
+credits, prior orders and missing time data. Web links, physical PDF
+pages, and hashes of the downloaded source files are in cases.json.
+Review was scoped to the supplied snapshots. OCR, PDF layout reading,
+browsing and field selection from full packets are outside the test.
+The supplied excerpts preserve competing claims. They are analyst
+paraphrases and factual table transcriptions, with neutral location
+IDs. Neither condition sees an issuer register or the answer file.
+
+Run Terra (gpt-6.1-terra) and Luna (gpt-6-luna) once per case and
+condition. The 20 calls use Codex CLI 0.160.1, low effort, a 150 s timeout,
+no tools, no web access and equal packet content. Both requests use a
+required JSON schema. The direct arm writes the report. The harness
+arm selects source operands and enters schedule and signature facts.
+Local code reads source signs, computes arithmetic and rejects invalid
+or unsupported references. The worksheet step still depends on the
+model to choose the right sources and to surface applicable disputes.
+No remediation passes or replacement calls for a scored fault.
+
+The primary outcome is all graded fields correct, including reported
+money, independent cost tie-out, time, authority, citations, and checked
+exceptions. A note describing actual scope travels in each report and
+is unscored. On South Gate any of three records stating the current
+zero-day extension is acceptable schedule evidence. Report incorrect
+readable reports, invalid or unavailable replies, and blocked worksheets
+separately, including the pass fraction among scored issued reports.
+Preserve the complete requests and materialized reports. Use the
+existing subscription and record invocation counts since the CLI does
+not expose marginal dollar cost.
+
+2026-12-02, after collection. All 20 calls returned JSON that met the
+declared shapes. Terra passed 3/5 in each arm. South Gate was a harness
+gain under the strict citation key and Menasha was a loss. Luna passed
+0/5 in each arm. Its direct reports were wrong on at least one graded
+field and all five assisted worksheets were blocked before issuance for
+invalid source-reference syntax. The 15 issued reports had all three
+displayed price fields correct. Post-run sensitivity dropping only exact
+citation grading gave Terra 4/5 direct and 3/5 assisted, and Luna 1/5
+direct and 0/5 assisted. The primary scoring and prompts are frozen.
+
+Pre-collection Git object IDs were inputs 976ed238cdb823db8e651f6240983bc0a09fb308,
+reference aa3e923b2e1f6ce8399a54e0b63d9a1144d01bd4 and runner
+ac44252ffa30e546e8fca88c41c8cb53fff56500. The case hash covers the downloaded
+PDF and not a model input. The model input is the frozen transcription.
+
+Verified that all 10 pairs saw identical source text and equal CLI
+settings. Five hand-checked worksheets compiled to the frozen reference.
+Eight invalid operand, source, schedule or row-check controls were
+blocked. The isolated replay from the five cases, reference and 20 caches
+reproduced results.json byte for byte. Calls took 258.4 cumulative CLI
+seconds. Incremental subscription spend is unavailable. Tracing
+backfill could not reach the local Langfuse service on port 3300.
