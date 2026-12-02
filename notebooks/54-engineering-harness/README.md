@@ -12,26 +12,23 @@ One way to use a language model is to hand it the worksheet and ask for the comp
 
 The software that passes the project materials to the model, handles tool results, and collects the package is the **agent harness**. We want to know which steps, if any, make a package more likely to survive review without avoidable work for a person.
 
-### A design and its revision
+### What the harness submitted
 
-This schematic follows a load from the two inputs to a support choice. Orange highlights the
-revised payload. The old support was adequate at 145 N of demand and fails the revised
-188.1 N minimum capacity. The calculation and memo must carry the same choice after the update.
+This is the revised rail design reported by the harness. The calculation selected K-518,
+and the memo withdrew the original K-636. The drawing shows the system, the chosen catalogue
+specifications, the reported ratios, and whether the two saved files agree.
 
-![Concept schematic of a lab fixture whose revised payload makes the original support inadequate](figures/design_revision.png)
+![Saved light-table rail design showing the new part, performance ratios, and withdrawal of the earlier selection](figures/submitted_fixture.png)
 
-The [design manifest](data/design_example.json) contains the labels, arrows, and revision notes.
-Regenerate the PNG with the following command from this notebook's directory.
-
-~~~sh
-python renderer.py data/design_example.json figures/design_revision.png
-~~~
+[Calculation](data/revision_runs/fixture-01/verified/calculation.json) · [Memo](data/revision_runs/fixture-01/verified/memo.json)
 
 ## Question and study summary
 
-When does giving an engineering assistant a calculator, a source inventory, or an independent check improve the package it submits? We created **60 original fictional projects** across structural, civil, electrical, and mechanical engineering. We graded **24 development cases**, then tested matched reviews on **12 harder cases**. The other 24 original cases are reserved for compound-workflow evaluation. One of those cases was used to check the runner and retry mechanism.
+When does giving an engineering assistant a calculator, a source inventory, or an independent check improve the package it submits? We created **72 original fictional projects** across structural, civil, electrical, and mechanical engineering. We graded 24 development cases, 12 signed-release cases, and 12 mid-job revision cases with separately saved calculation and memo files. A further 24 cases are reserved for compound-workflow evaluation, with one used to check the runner and retry mechanism.
 
-On the development cases, plain review, calculator-assisted review, and independent recalculation each passed **12/12** clean cases. The raw and inventory-assisted source conditions also passed **12/12** each. The only failed submission was a direct reply that gave a correct calculation and then put a paragraph before its JSON. **On the challenge, calculator review accepted **12/12** and evidence review accepted **12/12**. Every paired decision on package acceptance agreed.**
+On the development cases, plain review, calculator-assisted review, and independent recalculation each passed **12/12** clean cases. The raw and inventory-assisted source conditions also passed **12/12** each. The only failed submission was a direct reply that gave a correct calculation and then put a paragraph before its JSON. **On the challenge, calculator review accepted **12/12** and evidence review accepted **12/12**. Every paired decision on package acceptance agreed.
+
+On revised single-component cases both reviews passed **8/8**. For the harder assemblies, plain review passed **3/4** and independent verification passed **4/4**. Switching to independent verification repaired 1 paired assembly outcomes and regressed 0.**
 
 Acceptance requires the full package to pass. For instance, a submission that calculates the right load and cites an unsigned row counts as a readable wrong answer. A reply that mixes prose with the requested JSON counts as unreadable. Counting those separately matters because correcting output format and correcting engineering reasoning require different changes.
 
@@ -41,13 +38,15 @@ Acceptance requires the full package to pass. For instance, a submission that ca
 2. [The harness comparisons](#2-the-harness-comparisons)
 3. [How a package passes](#3-how-a-package-passes)
 4. [Acceptance and repairs](#4-acceptance-and-repairs)
-5. [What remains uncertain](#5-what-remains-uncertain)
-6. [Reproduce the work](#6-reproduce-the-work)
-7. [Future work and further reading](#7-future-work-and-further-reading)
+5. [Revising two deliverables after a change order](#5-revising-two-deliverables-after-a-change-order)
+6. [How the complexity compares with Kaggle](#6-how-the-complexity-compares-with-kaggle)
+7. [What remains uncertain](#7-what-remains-uncertain)
+8. [Reproduce the work](#8-reproduce-the-work)
+9. [Future work and further reading](#9-future-work-and-further-reading)
 
 ~~~mermaid
 flowchart LR
-    A["60 original packets"] --> B["24 development cases"]
+    A["72 original packets"] --> B["24 development cases"]
     A --> C["12 signed-release challenge cases"]
     A --> D["24 compound cases, one used for a runner check"]
     B --> E["72 CLI requests, 72 scored packages"]
@@ -57,7 +56,10 @@ flowchart LR
     E --> I["Independent final grader"]
     G --> I
     H --> I
-    K["60 frozen answer keys"] --> I
+    A --> M["12 mid-job revision cases"]
+    M --> N["36 CLI requests · two files per checked package"]
+    N --> I
+    K["72 frozen answer keys"] --> I
     I --> J["Paired outcomes and case-level failure analysis"]
 ~~~
 
@@ -159,41 +161,129 @@ Both reviews repaired all six seeded errors and passed all six natural cases. Th
 
 **Calculator recovery, `holdout-cooling-02`.** The shared tool attempted the cooling calculation, recorded an injected timeout, then successfully returned 0.1236045 kg/s. The three wiring-check configurations passed. Because all three receive the same retry result, this shows the broker recovered in that trial. It does not show that the evidence layers improve recovery.
 
-## 5. What remains uncertain
+## 5. Revising two deliverables after a change order
+
+Imagine the calculation has already selected a rail, tank, or distribution board and the memo has told the team which one to use. A later change order replaces the operating conditions. Repeating the old selection in the memo can undo a correct new calculation. A useful revised package has to recompute the choice, withdraw the issued option when needed, and carry the same disposition and numbers into both delivered files.
+
+The gpt-6.2-astra case author created eight single-component projects and four coupled assembly projects for this study. Each single-component project has eight catalogue items, two operating modes, and three checks per item and mode. The assembly projects have 100 nominal combinations of a base, a module, and a route, plus three operating modes. A base must fit the module, the module must fit the route, and their combined design must pass all three checks under all three modes. The new issue replaces both the operating schedule and the assembly compatibility list. Cases span a load fixture, drainage, low-voltage distribution, and ventilation. No competition files were used.
+
+### What we changed between reviews
+
+The first call sees the original brief, schedule, catalogue, and calculation rules. Claude Code gets a JSON Schema describing the two deliverables. The runner validates the structured response a second time and writes two files, `calculation.json` and `memo.json`. The next two calls see the same saved files and the same new attachments. Each writes a replacement calculation and memo to its own run directory. The plain review gets one call to work through the effective documents. The verification review gets one call with the same documents plus the deterministic solver's recomputation of the candidate disposition, ratios, and eligible set. [Claude Code structured-output documentation](https://code.claude.com/docs/en/headless#get-structured-output)
+
+~~~mermaid
+flowchart TD
+    A["12 original project packets"] --> B["Claude Sonnet 5.5 via claude -p · initial structured package"]
+    B --> C["Validate and write calculation.json and memo.json"]
+    D["Deliver change order and new schedules"] --> R["Plain review via claude -p · revised files"]
+    D --> S["Code verifier · solve from effective public files"]
+    D --> V["Verification review via claude -p · revised files with findings"]
+    C --> R
+    C --> V
+    S --> V
+    R --> G["Read both stored files and grade"]
+    V --> G
+~~~
+
+The final grader checks the revision, decision, option, evidence IDs, full eligible set, numerical ratios, withdrawal flag, and agreement across the two files. Allowed ratios are at or below 1.000 before rounding. Reported ratios are compared with a small tolerance. If a returned package has a bad schema, the runner records it as unreadable. A valid JSON package that chooses the wrong option or leaves an old disposition in the memo is readable and wrong. Withdrawal is measured relative to what the original model actually issued, including when it issued no option. Forty-eight controlled checks on known-good, stale, malformed and missing files verified these scoring rules.
+
+The public-file verifier and frozen reference use the same authored equations. The model does not receive the frozen answer keys. The verification review tests the value of supplying automated engineering recomputation when the method is already known. It cannot establish that the governing formulas are correct. The model had no general shell or calculator in either review arm. [Run record](data/PROTOCOL.md)
+
+### Acceptance and file agreement
+
+| Pack | Stage | Correct | Readable wrong | Unreadable |
+|---|---|---:|---:|---:|
+| Components (8) | Initial issue | 7 | 1 | 0 |
+| Components (8) | Plain review | 8 | 0 | 0 |
+| Components (8) | Independent verification | 8 | 0 | 0 |
+| Assemblies (4) | Initial issue | 4 | 0 | 0 |
+| Assemblies (4) | Plain review | 3 | 1 | 0 |
+| Assemblies (4) | Independent verification | 4 | 0 | 0 |
+
+![Whole-package acceptance for the single-component and assembly revision reviews](figures/revision_acceptance.png)
+
+Twenty-four revised packages are paired by case. The single-component cases reach a ceiling in both review conditions. On the assemblies, plain review accepted 3/4 and independent verification accepted 4/4. Switching to independent verification repaired 1 paired assembly outcomes and regressed 0. Across initial and revised issues, 36/36 responses passed schema validation and 36/36 readable packages agreed on the checked shared fields. File agreement measures whether the two documents say the same thing. Both can carry the same wrong engineering decision.
+
+### Drawings from the saved output
+
+The figure at the top of this page uses the real revised calculation, its memo, and the selected catalogue row for fixture-01. In that case K-636 passed the initial checks. The new load schedule removed it from the eligible set, and both reviews selected K-518. The renderer drew the rail system and joined K-518 to the catalogue for its 260 N seat rating and other specifications. The checks on the right are the model's reported ratios. The status at the bottom compares the actual saved files.
+
+| Submitted system | Schematic and files |
+|---|---|
+| Light-table rail | [Reported loads and selected rail](figures/submitted_fixture.png) · [Calculation](data/revision_runs/fixture-01/verified/calculation.json) · [Memo](data/revision_runs/fixture-01/verified/memo.json) |
+| Drainage tank | [Catchment, selected tank, and outlet](figures/submitted_drainage.png) · [Calculation](data/revision_runs/drainage-01/verified/calculation.json) · [Memo](data/revision_runs/drainage-01/verified/memo.json) |
+| Instrument distribution board | [Supply, selected board, and two loads](figures/submitted_electric.png) · [Calculation](data/revision_runs/electric-01/verified/calculation.json) · [Memo](data/revision_runs/electric-01/verified/memo.json) |
+| Two-bay ventilation | [Fan and cabinet layout with the required input flagged](figures/submitted_thermal.png) · [Calculation](data/revision_runs/thermal-02/verified/calculation.json) · [Memo](data/revision_runs/thermal-02/verified/memo.json) |
+
+**A correct request at the wrong time, `thermal-02`.** The original thermal-02 schedule was complete, so the initial package should have released an option. The model instead reported pending input and left two evidence IDs blank. The actual revision then marked the second mode's bay-B heat load pending. Both final reviews correctly requested that value. Their memos withdrew no prior issued option, because the original submitted files had issued none.
+
+**An assembly search, CASE_ASSEMBLY.** The issued calculation reported B14+M55+R77. The revised catalogue and modes leave 12 eligible combinations and the reference disposition is B95+M10+R77. The plain review submitted B95+M10+R77. The independent verification review submitted B95+M10+R77. The plain review failed calculation.eligible_options. It listed 11 eligible assemblies and omitted B95+M10+R22. The omitted assembly's governing ratios were 0.89945, 0.98622, and 0.74483, all below 1. It cost 57 credits versus 52 for the selected B95+M10+R77. Verification restored the alternative without changing the chosen design. Both reviews chose the correct revised design or disposition in all 12 cases.
+
+![Drawing of the assembly reported by independent verification](figures/submitted_assembly.png)
+
+The assembly drawing uses the saved independent verification result, including its reported option and metrics. [Calculation](data/revision_runs/assembly-fixture/verified/calculation.json) · [Memo](data/revision_runs/assembly-fixture/verified/memo.json). [Plain-review drawing](figures/submitted_assembly_plain.png) · [Calculation](data/revision_runs/assembly-fixture/plain/calculation.json) · [Memo](data/revision_runs/assembly-fixture/plain/memo.json).
+
+Compare any drawing with the saved calculation and memo. The drawing is a schematic of the submitted option, with catalogue information where a selected ID resolves. It illustrates the release result and shows agreement between files. The grader separately checks correctness against the reference.
+
+## 6. How the complexity compares with Kaggle
+
+The closest public Physical-Engineering's Last Exam task to our revision workflow is the structural drawing correction exercise. It asks an agent to act on markups across two bid packages, update sheet indexes, and document how it resolved comments. The public low-voltage cable sizing exercise likewise balances physical constraints and cost, but works against building design inputs and produces a design basis and constraint register. The public mechanical coordination example reconstructs a data hall and routes multiple services in an IFC model. We compared these published descriptions and the competition guide. [PLE task catalogue](https://ple-bench.com/tasks)
+
+| Dimension | This study | Kaggle PLE |
+|---|---|---|
+| Inputs | Five or six short initial files, followed by two or three controlled revision attachments | Project folders can contain drawings, specifications, data tables, and other professional records |
+| Engineering search | Eight options, or 100 nominal assemblies in three modes with compatibility, cost, and three numerical constraints | Examples include cable sizing under several constraints and clash-free routing in a building model |
+| Revision | A planned change order arrives after a saved first issue and affects a matched pair of outputs | Some public tasks explicitly require applying drawing markups, updating indexes, and documenting changes |
+| Deliverables and tools | Schema-validated calculation and memo files, with schematic output rendered separately from what was submitted | Entries can use shell and local app tools and may produce drawings, models, calculations, or technical memos |
+| Scope and scoring | 12 fresh original cases in this revision study, objective frozen-key scoring, one call per review | 85 total tasks, 29 public and 56 hidden, up to six hours per task, with automated checks and rubric grading depending on task |
+
+The assembly exercises add search and constraints that the earlier one-component benchmark lacked. The public PLE examples still demand broader work that includes interpreting varied project records and standards, creating and checking CAD or IFC artifacts, and working through longer sequences. Our accuracy measures a deliberately bounded comparison and cannot be converted into a PLE score or difficulty percentile. [PLE competition guide](https://ple-bench.com/competition/guide) · [PLE benchmark paper](https://arxiv.org/abs/2610.30537)
+
+## 7. What remains uncertain
 
 The development benchmark reached a ceiling on all engineering decisions after accounting for one format failure. The challenge uses a small set with supplied formulas and a precisely specified release register. Its evidence checker knows these domain rules in advance, and the inventory, recomputation, and eligibility check arrive together. Any observed gain would apply to that bundle. We have only one run per condition and case.
 
 The two kinds of challenge draft serve different purposes. Natural drafts reflect errors made by this model on these prompts. Seeded drafts measure recovery from specific faults we designed. They do not estimate how often those faults occur in practice. We report both so an easy natural set cannot hide a failure to repair, and injected errors cannot inflate an estimate of everyday improvement.
 
-Packages represent a calculation and memo in one structured reply. The tasks do not evaluate drawings, external standards, or revision synchronization across separately rendered files. Evidence from these fictional exercises does not qualify a design for real engineering use. The [protocol](data/PROTOCOL.md) records when comparisons and failure injections were set, what was collected, and the tracing outage.
+The mid-job test writes separate calculation and memo JSON files from one structured reply. The visible engineering drawings are derived views. Engineering drawing creation, external standards, and independent edits across native CAD, workbook, and word-processing files remain open. Evidence from these fictional exercises does not qualify a design for real engineering use. The [protocol](data/PROTOCOL.md) records when comparisons and failure injections were set, what was collected, and the tracing outage.
 
-## 6. Reproduce the work
+## 8. Reproduce the work
 
-In the notebook directory, with Python, Jupyter, requests, and matplotlib installed, replay the saved results:
+In the notebook directory, with Python, Jupyter, requests, jsonschema, and matplotlib installed, replay the saved results:
 
 ~~~powershell
 python harness.py --stage development
 python harness.py --stage challenge
+python revision.py
+python revision.py --pack assemblies
 jupyter nbconvert --to notebook --execute --inplace 54_engineering_harness.ipynb
 ~~~
 
-The notebook embeds the runtime and uses only its own data directory. Running the two stages without `--live` makes no model calls. The original one-case compound wiring check is in the [pilot cache results](data/pilot_results.json). The [development](data/development_results.json) and [challenge](data/challenge_results.json) files record case IDs, raw cache keys, outputs, and grade diagnostics. The [generator](challenge_fixtures.py) reconstructs the challenge packet and key JSON. The [protocol](data/PROTOCOL.md) documents timing, model settings, and limits. The original CLI replies are retained in the cache.
+The notebook embeds the runtime and uses only its own data directory. Running the stages without `--live` makes no model calls. The original one-case compound wiring check is in the [pilot cache results](data/pilot_results.json). The [development](data/development_results.json) and [challenge](data/challenge_results.json) files record case IDs, raw cache keys, outputs, and grade diagnostics. The [generator](challenge_fixtures.py) reconstructs the challenge packet and key JSON. The [protocol](data/PROTOCOL.md) documents timing, model settings, and limits. The original CLI replies are retained in the cache.
 
-The collection contains 106 distinct Claude CLI requests, including the initial wiring pilot, totaling 877.3 seconds summed over requests. Independent cases ran concurrently. The requests used a subscription and incremental dollar spend is unavailable. Offline replay added zero spend.
+The earlier comparison contains 106 distinct Claude CLI requests, including the initial wiring pilot, totaling 877.3 seconds summed over requests. Independent cases ran concurrently. The requests used a subscription and incremental dollar spend is unavailable. Offline replay added zero spend. The revision comparison adds 36 distinct CLI invocations totaling 1077.6 summed CLI seconds. To regenerate a selected drawing, run the renderer from this folder.
 
-## 7. Future work and further reading
+~~~powershell
+python release_renderer.py fixture-01 data/revision_runs/fixture-01/verified figures/submitted_fixture.png --previous data/revision_runs/fixture-01/initial
+~~~
+
+The [component verdicts](data/revision_results.json) and [assembly verdicts](data/assembly_results.json) link to the saved run directories and exact request caches.
+
+## 9. Future work and further reading
 
 ### Future work
 
-- **Enforce a structured output contract.** Rerun the direct circuit case and a new sample of mixed-format prompts using schema-constrained output. Measure parse failures alongside the accuracy of readable engineering decisions.
+- **Change multiple native artifacts.** Deliver a workbook, memo, and drawing, then issue a revision that changes a physical interface. Measure update propagation into sheet formulas, geometry, and written dispositions.
 - **Test a deterministic exit when the evidence is sufficient.** Select a catalogue option directly from signed rows and call the model only to explain the decision. Compare this route with asking the model to revise a package after the checker already computed the required numbers.
 - **Test unfamiliar files and intermediate revisions.** Hold back new layouts and rule combinations, then issue a revision after the draft. Require separately rendered calculation and memo files. Measure how often the assistant carries all changes through to both.
 - **Break apart the evidence bundle.** Compare signed evidence alone, numeric recomputation, and eligibility checks on cases with different source and arithmetic faults. Track changes by failure type and preserve a fresh test set for the selected configuration.
 
 ### Further reading
 
-Links checked December 1, 2026.
+Links checked December 1–2, 2026.
 
 - [Python numeric comparison](https://docs.python.org/3/library/math.html#math.isclose) (Python Software Foundation). Explains the absolute and relative tolerance rule used to score quantities.
 - [CSV file reading and writing](https://docs.python.org/3/library/csv.html) (Python Software Foundation). Describes the tabular representation used for the worksheets and release register.
 - [Understanding JSON Schema, objects](https://json-schema.org/understanding-json-schema/reference/object) (JSON Schema project). Describes how to express the shape of a valid engineering package.
+
+- [PLE: Physical-Engineering's Last Exam](https://arxiv.org/abs/2610.30537) (Han et al., 2026). Describes professional task construction, constraint checks, and rubric grading.
