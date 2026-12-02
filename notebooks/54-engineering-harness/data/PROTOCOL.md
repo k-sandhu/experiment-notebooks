@@ -347,3 +347,49 @@ free-form coordination messages.
 
 Langfuse was unavailable. A scoped backfill received connection refused.
 All requested model replies are preserved with their complete requests.
+
+## Version v0.8.0 · Coupled services and attachment scope
+
+Freeze four original coordination cases before the model calls. The cases
+require three simultaneous routes, two operating modes, shared capacity,
+individual effort limits, keepout geometry, a hard budget, and at most
+one permitted edge upgrade. Check the optimal design against a rerun
+with upgrades disabled and preserve the candidate and feasible-bundle
+counts. The prior issued drawing, calculation, and memo are common to
+both conditions.
+
+Compare one direct package request with one typed source-selection
+request per case for GPT-6.1 Terra and GPT-6 Luna. Use the same project
+documents, earlier issue, CLI version, reasoning effort, and per-call
+limit. The typed path checks its selection against the case's separately
+supplied issuer snapshot before computing and writing the package.
+The issuer register is visible in both conditions. It does not give
+route or cost answers. Assume the snapshot was supplied by the issuer.
+Filenames and SHA-256 hashes bind the snapshot to the project records.
+This is an integrity and scope check.
+
+The primary outcome is exact-package acceptance on the four cases per
+model. Score source selection, unreadable replies, and issued files
+separately. Budget 16 fresh codex exec invocations on the existing
+subscription. The issuer-only controls solve without a model. The seeded
+tests cover a stale plan, a newer draft, a plan/catalog role swap,
+changed contents under the same filename, and a changed packet-side
+register per case. A correct scope must compile and every seeded
+wrong-scope request must stop before solving. Save the exact matched
+requests and submitted artifacts.
+
+The scored run used 16 invocations. Terra passed 3/4 direct and 4/4
+scope-bound. Luna passed 1/4 direct and 4/4 scope-bound. One direct
+Luna invocation timed out. Its readable-only score was 1/3. Both
+scope-bound arms selected four of four correct source sets.
+
+All 20 seeded requests outside the approved scope were blocked and
+all four issuer-only controls passed. The revised cases have 3,780
+to 31,464 candidate triples and 32 to 1,411 feasible bundles. All
+four cost optima use the single permitted upgrade. Prohibiting it
+raises the minimum by 18, 8, 8 and 3 fictional credits respectively.
+
+An isolated replay with only the frozen packets and 16 response files
+produced the same results, controls, and native artifact contents,
+without adding requests. Langfuse backfill was unavailable locally.
+The version tag preserves the original submitted drawing files.

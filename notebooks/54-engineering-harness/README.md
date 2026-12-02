@@ -24,7 +24,7 @@ specifications, the reported ratios, and whether the two saved files agree.
 
 ## Question and study summary
 
-When does giving an engineering assistant a calculator, a source inventory, or an independent check improve the package it submits? We created **85 original fictional projects** across structural, civil, electrical, and mechanical engineering. We graded 24 development cases, 12 signed-release cases, and 12 mid-job revision cases with separately saved calculation and memo files. Nine more cases add native CAD plans. A further 24 cases are reserved for compound-workflow evaluation, with one used to check the runner and retry mechanism.
+When does giving an engineering assistant a calculator, a source inventory, or an independent check improve the package it submits? We created **89 original fictional projects** across structural, civil, electrical, and mechanical engineering. We graded 24 development cases, 12 signed-release cases, and 12 mid-job revision cases with separately saved calculation and memo files. Nine more cases add native CAD plans. A further 24 cases are reserved for compound-workflow evaluation, with one used to check the runner and retry mechanism.
 
 On the development cases, plain review, calculator-assisted review, and independent recalculation each passed **12/12** clean cases. The raw and inventory-assisted source conditions also passed **12/12** each. The only failed submission was a direct reply that gave a correct calculation and then put a paragraph before its JSON. **On the challenge, calculator review accepted **12/12** and evidence review accepted **12/12**. Every paired decision on package acceptance agreed.
 
@@ -40,6 +40,8 @@ The same CAD comparison gave **GPT-6.1 Terra** 8/9 direct and 9/9 assisted and *
 
 On four new coordination packets, Terra passed 4/4 direct and 4/4 with solver-owned output and Luna passed 2/4 direct and 4/4 with solver-owned output.
 
+Terra passed 3/4 direct and 4/4 with the scope-bound solver. Luna passed 1/4 direct and 4/4 with the scope-bound solver.
+
 ## Contents
 
 1. [The project packets](#1-the-project-packets)
@@ -51,13 +53,14 @@ On four new coordination packets, Terra passed 4/4 direct and 4/4 with solver-ow
 7. [CAD change orders across three deliverables](#7-cad-change-orders-across-three-deliverables)
 8. [How much does the harness help smaller models?](#8-how-much-does-the-harness-help-smaller-models)
 9. [Coordinating a late change across conflicting project records](#9-coordinating-a-late-change-across-conflicting-project-records)
-10. [What remains uncertain](#10-what-remains-uncertain)
-11. [Reproduce the work](#11-reproduce-the-work)
-12. [Future work and further reading](#12-future-work-and-further-reading)
+10. [Three coupled services and a bound approval scope](#10-three-coupled-services-and-a-bound-approval-scope)
+11. [What remains uncertain](#11-what-remains-uncertain)
+12. [Reproduce the work](#12-reproduce-the-work)
+13. [Future work and further reading](#13-future-work-and-further-reading)
 
 ~~~mermaid
 flowchart LR
-    A["85 original packets"] --> B["24 development cases"]
+    A["89 original packets"] --> B["24 development cases"]
     A --> C["12 signed-release challenge cases"]
     A --> D["24 compound cases, one used for a runner check"]
     B --> E["72 CLI requests, 72 scored packages"]
@@ -77,7 +80,9 @@ flowchart LR
     V --> I
     A --> CO["4 coordination cases · 16 model invocations"]
     CO --> I
-    K["85 frozen answer keys"] --> I
+    A --> SC["4 coupled routing cases · 16 model invocations"]
+    SC --> I
+    K["89 frozen answer keys"] --> I
     I --> J["Paired outcomes and case-level failure analysis"]
 ~~~
 
@@ -493,7 +498,91 @@ those combinations still compiled and failed the reference source check. The app
 establishes the authority of the selected transmittal. Attachment scope still depends on the
 record choices. [Original gate audit](data/release_gate_v070.json) · [Hardened gate audit](data/release_gate_v071.json) · [Version history](VERSIONS.md)
 
-## 10. What remains uncertain
+## 10. Three coupled services and a bound approval scope
+
+A change can force three services to share the same corridor. Looking up the cheapest route
+for each service independently misses the fact that capacity is shared. A design that works
+during public operation may fail when the maintenance team runs a different mix of loads.
+A retrofit can help, but the issue allows only one. A useful release therefore identifies
+the approved files, finds a compatible bundle, and carries the same result into the final
+drawing, calculation and memo.
+
+Four new original exercise packets take that path. Each has a prior issue and two later document
+sets, 24 waypoints, three simultaneous routes, two load modes, per-route effort limits, a keepout
+and a budget. The planner enumerates bounded simple routes, combines triples, and checks every
+shared segment in both modes. When exactly one active edge is over capacity, it checks the
+permitted upgrade and its price. It then minimizes installed cost and breaks equal-cost ties
+by the documented option string. The candidate counts are counts after the per-route filters and
+before the shared filters. Every winning design used an upgrade. The right column repeats the
+search with upgrades disabled. Costs are in fictional credits.
+
+| Case | Route candidates by service | Candidate triples | Feasible bundles | Best cost | Without upgrade |
+|---|---|---:|---:|---:|---:|
+| integration-01 | 42 × 12 × 18 | 9,072 | 711 | 472 | 490 |
+| integration-02 | 9 × 76 × 46 | 31,464 | 1,411 | 494 | 502 |
+| integration-03 | 30 × 14 × 9 | 3,780 | 32 | 561 | 569 |
+| integration-04 | 8 × 26 × 39 | 8,112 | 534 | 496 | 499 |
+
+In integration-03, 30, 14 and nine individually viable paths form 3,780 candidate triples.
+Only 32 meet the shared and budget constraints together. The selected design costs 561 credits.
+The best design without a retrofit costs 569. The change affects topology, feasibility and
+cost together, even though the inputs fit in a small project packet.
+
+### Checking the approved attachments before compiling
+
+Both conditions see the same issued package and revised documents, including a copy of the issuer
+register. Direct review asks the model to produce the whole package. The scope-bound condition
+asks for only four file selections. The runner compares the proposed names and SHA-256 content
+hashes against a separately supplied issuer snapshot. It checks the project and revision, and
+requires the register in the packet to match the issuer copy. Only then does it solve and write
+the DXF, calculation, and memo from the approved files. The snapshot is trusted in this experiment.
+The hashes detect divergence from that snapshot. They do not establish who authorized it.
+
+~~~mermaid
+flowchart TD
+    P["Prior issue and revised packet · 4 cases"] --> D["Terra or Luna via codex exec · one direct package"]
+    P --> I["Terra or Luna via codex exec · one typed scope selection"]
+    I --> V["Check names, contents, and register against the issuer snapshot"]
+    V --> S["Solve 3 routes across 2 modes · one retrofit"]
+    S --> A["Write native DXF, calculation and memo"]
+    D --> G["Grade native package against frozen case"]
+    A --> G
+~~~
+
+The gate blocked all 20 seeded attempts: stale plan, newer draft, plan/catalog role swap,
+same filename with modified bytes, and replaced packet register on each of four cases. The
+issuer-only control used the trusted attachment set without a model. It passed four of four.
+This measures compilation with established authority, while the matched model arms compare
+how the two workflows handle the same packet. The memo grade checks factual consistency, not prose.
+
+### What the deeper cases separated
+
+| Model | Condition | Correct | Readable wrong | Unreadable | Source sets correct |
+|---|---|---:|---:|---:|---:|
+| Terra | Direct | 3/4 | 1 | 0 | 4/4 |
+| Terra | Scope-bound solver | 4/4 | 0 | 0 | 4/4 |
+| Luna | Direct | 1/4 | 2 | 1 | 3/4 |
+| Luna | Scope-bound solver | 4/4 | 0 | 0 | 4/4 |
+
+Terra passed 3/4 direct and 4/4 with the scope-bound solver. Luna passed 1/4 direct and 4/4 with the scope-bound solver. There were 1 unreadable submissions.
+
+![Actual submitted three-route DXFs at the original issue and in the two Luna conditions](figures/coupled_cad_routes.png)
+
+The panels draw the actual DXF polylines. The three line styles mark distinct services, the
+shaded rectangle is the keepout, and the panel labels report the calculation's installed cost.
+A missing submission leaves the panel blank. A drawn route shows what the model proposed,
+and is judged separately for feasibility and exact package correctness.
+
+**integration-03, Sensor-lab routing mockup.** Luna's direct calculation reported 533 credits. Its three routes ended at the wrong destinations when checked against the approved worksheet. The scope-bound design cost 561 credits and reached all three required endpoints. [DXF](data/coupled_cad_runs/integration-03/luna/scope_bound/drawing.dxf) · [calculation](data/coupled_cad_runs/integration-03/luna/scope_bound/calculation.json) · [memo](data/coupled_cad_runs/integration-03/luna/scope_bound/memo.md)
+
+Terra's direct package for integration-01 requested an optimization result and left its selection blank. Its memo identified a conflict with the old route. The solver found 711 feasible replacement bundles. Luna's direct attempt on that case timed out. Its readable-only score was 1/3, which still trails the assisted arm's 4/4.
+
+Read the model results as paired comparisons on these four packets. The new harness benefits
+from explicit issuer metadata and an exact planner tailored to the packet's supplied rules.
+Unstructured approvals and production installation design require additional checks.
+
+
+## 11. What remains uncertain
 
 The development benchmark reached a ceiling on all engineering decisions after accounting for one format failure. The challenge uses a small set with supplied formulas and a precisely specified release register. Its evidence checker knows these domain rules in advance, and the inventory, recomputation, and eligibility check arrive together. Any observed gain would apply to that bundle. We have only one run per condition and case.
 
@@ -501,7 +590,7 @@ The two kinds of challenge draft serve different purposes. Natural drafts reflec
 
 The mid-job test writes separate calculation and memo JSON files from one structured reply. The visible engineering drawings are derived views. The CAD study adds native DXF output. External standards, 3D coordination, and editing models directly in a CAD application remain open. Evidence from these fictional exercises does not qualify a design for real engineering use. The [protocol](data/PROTOCOL.md) records when comparisons and failure injections were set, what was collected, and the tracing outage.
 
-## 11. Reproduce the work
+## 12. Reproduce the work
 
 In the notebook directory, with Python, Jupyter, requests, jsonschema, ezdxf, and matplotlib installed, replay the saved results:
 
@@ -516,6 +605,7 @@ python small_cad.py
 python small_cad.py --backend openai
 python professional_cad.py
 python release_gate_check.py
+python coupled_cad.py
 jupyter nbconvert --to notebook --execute --inplace 54_engineering_harness.ipynb
 ~~~
 
@@ -537,7 +627,9 @@ The Codex comparison collected 36 invocations. Four access errors from the older
 
 The published version tags preserve the original DXF bytes. Rewriting them from cache can reorder non-geometry DXF class records across processes. Drawing vertices and issue stamps match. The new coordination comparison collected 16 subscription CLI invocations and replays its case pack from cache. Inspect the [results](data/professional_cad_results.json), [compiler controls](data/professional_cad_controls.json), and [harness version history](VERSIONS.md).
 
-## 12. Future work and further reading
+The coupled routing stage used 16 model invocations. It replays without fresh calls. [Results](data/coupled_cad_results.json) · [Scope controls](data/coupled_cad_controls.json) · [Route diagnostics](data/coupled_cad_diagnostics.json)
+
+## 13. Future work and further reading
 
 ### Future work
 
