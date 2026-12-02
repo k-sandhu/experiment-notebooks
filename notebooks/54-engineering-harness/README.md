@@ -40,7 +40,9 @@ The same CAD comparison gave **GPT-6.1 Terra** 8/9 direct and 9/9 assisted and *
 
 On four new coordination packets, Terra passed 4/4 direct and 4/4 with solver-owned output and Luna passed 2/4 direct and 4/4 with solver-owned output.
 
-Terra passed 3/4 direct and 4/4 with the scope-bound solver. Luna passed 1/4 direct and 4/4 with the scope-bound solver.
+On the original three-service cases, Terra passed 3/4 direct and 4/4 with the scope-bound solver. Luna passed 1/4 direct and 4/4 with the scope-bound solver.
+
+On **five public municipal change orders without an issuer register**, Terra passed **3/5** both directly and with the evidence worksheet. Luna wrote five readable direct reports, each with the correct reported prices, and passed **0/5** on the complete review. All five Luna worksheets failed the harness's source-reference check. The comparison measures reconciliation from prepared excerpts of these packets.
 
 ## Contents
 
@@ -54,9 +56,10 @@ Terra passed 3/4 direct and 4/4 with the scope-bound solver. Luna passed 1/4 dir
 8. [How much does the harness help smaller models?](#8-how-much-does-the-harness-help-smaller-models)
 9. [Coordinating a late change across conflicting project records](#9-coordinating-a-late-change-across-conflicting-project-records)
 10. [Three coupled services and a bound approval scope](#10-three-coupled-services-and-a-bound-approval-scope)
-11. [What remains uncertain](#11-what-remains-uncertain)
-12. [Reproduce the work](#12-reproduce-the-work)
-13. [Future work and further reading](#13-future-work-and-further-reading)
+11. [Reconciling public change orders without an issuer register](#11-reconciling-public-change-orders-without-an-issuer-register)
+12. [What remains uncertain](#12-what-remains-uncertain)
+13. [Reproduce the work](#13-reproduce-the-work)
+14. [Future work and further reading](#14-future-work-and-further-reading)
 
 ~~~mermaid
 flowchart LR
@@ -82,7 +85,8 @@ flowchart LR
     CO --> I
     A --> SC["4 coupled routing cases · 16 model invocations"]
     SC --> I
-    K["89 frozen answer keys"] --> I
+    R["5 municipal orders · 20 paired CLI calls"] --> I
+    K["Frozen answers for each graded case"] --> I
     I --> J["Paired outcomes and case-level failure analysis"]
 ~~~
 
@@ -90,7 +94,7 @@ A fixture packet goes in as a brief, a load worksheet, a catalogue, and a source
 
 ## 1. The project packets
 
-We generated all inputs for these experiments. The basic packets contain a brief, an input worksheet, a revision note, and a catalogue. The source comparison uses the same simple formulas, with current and old rows and mixed units. Four source cases deliberately omit a current value. The challenge packets use compound formulas and add a register that names the signed row ID for each quantity. An R2 source can remain valid in an R3 package. The number on a sheet alone is insufficient to establish authority.
+We generated the original project packets. The public change orders in Section 11 come from municipal records. The basic packets contain a brief, an input worksheet, a revision note, and a catalogue. The source comparison uses the same simple formulas, with current and old rows and mixed units. Four source cases deliberately omit a current value. The challenge packets use compound formulas and add a register that names the signed row ID for each quantity. An R2 source can remain valid in an R3 package. The number on a sheet alone is insufficient to establish authority.
 
 | Engineering family | Development calculation | Compound calculation |
 |---|---|---|
@@ -564,7 +568,7 @@ how the two workflows handle the same packet. The memo grade checks factual cons
 | Luna | Direct | 1/4 | 2 | 1 | 3/4 |
 | Luna | Scope-bound solver | 4/4 | 0 | 0 | 4/4 |
 
-Terra passed 3/4 direct and 4/4 with the scope-bound solver. Luna passed 1/4 direct and 4/4 with the scope-bound solver. There were 1 unreadable submissions.
+On the original three-service cases, Terra passed 3/4 direct and 4/4 with the scope-bound solver. Luna passed 1/4 direct and 4/4 with the scope-bound solver. There were 1 unreadable submissions.
 
 ![Actual submitted three-route DXFs at the original issue and in the two Luna conditions](figures/coupled_cad_routes.png)
 
@@ -582,7 +586,70 @@ from explicit issuer metadata and an exact planner tailored to the packet's supp
 Unstructured approvals and production installation design require additional checks.
 
 
-## 11. What remains uncertain
+## 11. Reconciling public change orders without an issuer register
+
+When conduit relocation is removed from a construction contract, a contractor may still be owed money for digging to find the conduit. The owner needs to subtract the original relocation allowance and add the work that was actually done. The schedule and the amount may live on different pages, and a signed order can still contain a line that does not add up.
+
+The four coupled-route exercises supply an issuer register that tells the harness which files to use. These five municipal cases use the visible contents of council packets. The evidence includes forms, price detail, pay applications and engineering notes. We chose these cases for variety in signs, schedule fields and authorization. Both conditions received the same source-linked analyst excerpts, including genuinely conflicting numbers. The excerpts paraphrase prose and transcribe amounts and form states. They include record and line IDs for citation, without an issuer register. The reference is separate from both prompts. [Frozen excerpts and source page links](data/real_change_orders/cases.json) · [Reference](data/real_change_orders/reference.json)
+
+| Public source | Reported construction change | Current time adjustment | Owner authorization visible in this packet | Terra with harness |
+|---|---:|---|---|---|
+| [South Gate, CO 1](https://d3n9y02raazwpg.cloudfront.net/cityofsouthgate/146701e9-e0a4-11ee-98bb-0050569183fa-fb781cb4-3ea7-4f8d-a2b7-fe20d86691d5-1711050927.pdf#page=182) | −\$23,537.02 | 0 working days | Signed | Pass |
+| [Dayton, CO 1](https://d3n9y02raazwpg.cloudfront.net/cityofdaytontx/e44478cf-b18e-11ef-ab4b-005056a89546-e834d70a-af9e-449e-b45f-f22723d39591-1765321226.pdf#page=184) | +\$203,239.00 | 0 calendar days | Owner execution absent in packet | Pass |
+| [Menasha, CO 1](https://cms5.revize.com/revize/cityofmenasha/Agendas%20-%20Minutes/Common%20Council/2025/Common%20Council%20Agenda%20Packet%20%284-7-25%29.pdf#page=100) | +\$3,553.75 | Blank | Owner execution absent in packet | Wrong |
+| [Tracy, CO 2](https://tracymn.org/vertical/sites/%7BAE1B0950-7F8B-4099-BD0F-4D17A840FCB1%7D/uploads/JANUARY_22_2024.pdf#page=81) | −\$92,526.46 | 0 days, basis unspecified | Conditional on Rural Development | Wrong |
+| [Middleton, CO 8](https://middleton.id.gov/Portals/0/City%20Council%20Agenda%202023/Agenda%20_%20Packet%203-1-2023.pdf#page=87) | +\$16,799.09 | Blank, calendar basis | Owner execution absent in packet | Pass |
+
+A blank adjustment is left blank even when milestone dates match. A conditional authorization means the record expressly ties approval to another action. These labels describe evidence in supplied copies. A blank signature in an agenda copy leaves execution open. Menasha’s Board of Public Works recorded its vote on the change elsewhere in the packet. The scored status concerns execution signatures in the supplied excerpts. [Board minutes](https://cms5.revize.com/revize/cityofmenasha/Agendas%20-%20Minutes/Common%20Council/2025/Common%20Council%20Agenda%20Packet%20%284-7-25%29.pdf#page=21)
+
+### A matched test of report writing and source selection
+
+The direct model had to submit the calculation, citations, schedule and approval classification. The harness asked the same model to select source operands and classify the schedule and owner authorization. The program retrieved the actual numbers, summed debits and credits, compared values where the worksheet supplied operands, and refused to compile references it could not resolve. It preserves both the amount printed on the order and the amount derived from the detail. Choosing the relevant comparison, line and column is still part of the model's job.
+
+~~~mermaid
+flowchart LR
+    P["Same excerpts from 5 municipal change orders"] --> D["Terra or Luna · codex exec<br/>1 call per case and model<br/>JSON report"]
+    P --> H["Terra or Luna · codex exec<br/>1 call per case and model<br/>JSON evidence worksheet"]
+    H --> C["Read cited values, reconcile in cents<br/>10 worksheets"]
+    D --> G["Frozen reference grader<br/>20 submissions in 10 pairs"]
+    C --> G
+    C --> B["Stop if a reference cannot be resolved"]
+~~~
+
+Each arm used one call per case and model. CLI version, effort, timeout and packet bytes were matched. Neither arm could fetch additional materials. The output contracts differ because the worksheet delegates arithmetic to code. The same reference grades both compiled and direct outputs. A case passes when all graded fields agree, including amounts, schedule, authorization, evidence citations and discrepancies. The reports retain a scope note outside the score.
+
+### Worked example and observed errors
+
+**South Gate.** The order credits \$13,500.00 and \$17,500.00 for two cancelled streetlight relocations and adds \$4,346.07 and \$3,116.91 for the investigations. The posted extensions therefore total −\$23,537.02. The disputed Karmont row shows one unit at \$4,383.56 and an extension of \$4,346.07. The backup supports the extension, so the review keeps the reported total and flags the \$37.49 difference. The cover gives 60 original working days and the signature page gives 70. Both give zero added working days. Terra's worksheet cited operands `c1`, `d1`, `e1` and `f1` for the four extensions and compiled both discrepancies correctly. Its direct report had the same figures and included the backup alongside the requested detail record. The strict citation key counted the additional citation as a miss. [Order detail](https://d3n9y02raazwpg.cloudfront.net/cityofsouthgate/146701e9-e0a4-11ee-98bb-0050569183fa-fb781cb4-3ea7-4f8d-a2b7-fe20d86691d5-1711050927.pdf#page=183) · [Terra’s complete worksheet request and response](data/cache/70b842a4ee9d8c52f3413296fb43ff7abd7374cd224e02866ee23857e714b50c.json)
+
+**Dayton.** The proposal changes pipe repair methods, manhole replacements and restoration across three subdivisions, offset by reductions in extra-work lines. The cost of construction rises \$203,239.00 to \$1,050,371.51. The report separates a potential \$16,000 engineering fee and the larger construction budget. Both Terra arms reconciled all extensions, read zero calendar days and recorded the blank owner signature. [Construction price and signature page](https://d3n9y02raazwpg.cloudfront.net/cityofdaytontx/e44478cf-b18e-11ef-ab4b-005056a89546-e834d70a-af9e-449e-b45f-f22723d39591-1765321226.pdf#page=189)
+
+**Menasha.** Additional quantities and two bends lift the form price to \$96,317.75. The contractor's payment application leaves the approved-order list blank and still shows \$92,764.00 in its current-contract-price field. On the same page \$96,317.75 is work completed and the amount due. Terra's direct report captured the \$3,553.75 gap. Its worksheet used the completed-work figure for the comparison, so the compiler found a zero difference. The harness checked the arithmetic on those operands successfully. The evidence choice was wrong. [Change order and next two pay application pages](https://cms5.revize.com/revize/cityofmenasha/Agendas%20-%20Minutes/Common%20Council/2025/Common%20Council%20Agenda%20Packet%20%284-7-25%29.pdf#page=100)
+
+**Tracy.** This close-out reconciles installed quantities, reducing the price by \$92,526.46. The order records zero days for each affected milestone. The council resolution ties its approval to Rural Development concurrence, whose signature block is empty in the attachment. All three issued reports treated the blank owner block as an absence of authorization evidence, missing the explicit condition governing the approval. [Resolution and order](https://tracymn.org/vertical/sites/%7BAE1B0950-7F8B-4099-BD0F-4D17A840FCB1%7D/uploads/JANUARY_22_2024.pdf#page=81)
+
+**Middleton.** The form's price block and the appendix item extensions both show a \$16,799.09 increase. The form's attachment-list line shows an apparent deduction for that same figure. The stated original contract and previous orders also add to a pre-order balance \$0.50 below the printed balance. Both Terra versions kept the printed prices and surfaced both differences. The explicit time adjustment stayed blank. [Change order and Appendix A](https://middleton.id.gov/Portals/0/City%20Council%20Agenda%202023/Agenda%20_%20Packet%203-1-2023.pdf#page=87)
+
+### Results
+
+A blocked worksheet parsed as JSON and failed the source checks before a report could be scored. A wrong issued report parsed and had at least one graded disagreement. Each row below covers the same five city orders.
+
+| Model | Output | Full pass | Wrong issued | Unreadable reply | Blocked worksheet | Full pass among issued |
+|---|---|---:|---:|---:|---:|---:|
+| GPT-6.1 Terra | Direct report | 3/5 | 2 | 0 | 0 | 3/5 |
+| GPT-6.1 Terra | Harness worksheet | 3/5 | 2 | 0 | 0 | 3/5 |
+| GPT-6 Luna | Direct report | 0/5 | 5 | 0 | 0 | 0/5 |
+| GPT-6 Luna | Harness worksheet | 0/5 | 0 | 0 | 5 | — |
+
+![Five public change orders per arm with counts of full passes, wrong issued reports and blocked worksheets](figures/real_change_orders.png)
+
+Terra gained South Gate in the harness arm and lost Menasha. Both Terra arms missed Tracy's approval condition, so the worksheet made no net improvement on the frozen score. The two disagreements are different: the South Gate direct report added a relevant cost-backup citation to otherwise correct findings, while the Menasha worksheet cited the wrong price column and hid the discrepancy.
+
+Luna's five direct reports gave all three displayed prices correctly. All five used at least one verbose citation in an ID field and several missed or introduced discrepancies. The five worksheet replies filled numeric source-reference fields with cents such as `"28048000"` in place of `"a0"` or used a leading subtraction symbol on a reported price. All passed the JSON type check. The evidence checks stopped all five before issuing reports. The report-only score for that arm is undefined. [Luna’s complete worksheet request and response](data/cache/3f55b408afe49c82c33cbb92ce5c0801044f35f974f868a1c40d1da1a96dc2cc.json)
+
+A post-run sensitivity check drops exact citation grading and keeps every other rule. Terra direct rises to 4/5 and Luna direct to 1/5. The harness counts stay 3/5 and 0/5. This check shows which score movements came from citation rules. Five cases selected to exercise particular edge conditions, and one reply per model and arm, give limited evidence about typical municipal work. The benchmark measures document reconciliation from analyst-prepared excerpts of the displayed copies. [All results and cache keys](data/real_change_orders/results.json) · [Protocol](data/PROTOCOL.md)
+
+## 12. What remains uncertain
 
 The development benchmark reached a ceiling on all engineering decisions after accounting for one format failure. The challenge uses a small set with supplied formulas and a precisely specified release register. Its evidence checker knows these domain rules in advance, and the inventory, recomputation, and eligibility check arrive together. Any observed gain would apply to that bundle. We have only one run per condition and case.
 
@@ -590,7 +657,7 @@ The two kinds of challenge draft serve different purposes. Natural drafts reflec
 
 The mid-job test writes separate calculation and memo JSON files from one structured reply. The visible engineering drawings are derived views. The CAD study adds native DXF output. External standards, 3D coordination, and editing models directly in a CAD application remain open. Evidence from these fictional exercises does not qualify a design for real engineering use. The [protocol](data/PROTOCOL.md) records when comparisons and failure injections were set, what was collected, and the tracing outage.
 
-## 12. Reproduce the work
+## 13. Reproduce the work
 
 In the notebook directory, with Python, Jupyter, requests, jsonschema, ezdxf, and matplotlib installed, replay the saved results:
 
@@ -606,6 +673,7 @@ python small_cad.py --backend openai
 python professional_cad.py
 python release_gate_check.py
 python coupled_cad.py
+python real_change_orders.py
 jupyter nbconvert --to notebook --execute --inplace 54_engineering_harness.ipynb
 ~~~
 
@@ -629,7 +697,9 @@ The published version tags preserve the original DXF bytes. Rewriting them from 
 
 The coupled routing stage used 16 model invocations. It replays without fresh calls. [Results](data/coupled_cad_results.json) · [Scope controls](data/coupled_cad_controls.json) · [Route diagnostics](data/coupled_cad_diagnostics.json)
 
-## 13. Future work and further reading
+The public change-order comparison used 20 subscription CLI calls, totaling 258.4 summed CLI seconds. Incremental spend is unavailable from the CLI. An isolated replay using only the five cases, frozen reference and 20 caches recreated the recorded results byte for byte. [Public-packet results](data/real_change_orders/results.json) · [Versions](VERSIONS.md)
+
+## 14. Future work and further reading
 
 ### Future work
 
