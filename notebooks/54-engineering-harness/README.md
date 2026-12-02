@@ -34,6 +34,8 @@ Acceptance requires the full package to pass. For instance, a submission that ca
 
 The new CAD cases produced **6/6** in each review arm on prescribed layouts. On the graph-routing cases, plain review passed **0/3** and independent verification passed **3/3**.
 
+On the smaller-model replay, **Haiku 5.5** passed **6/9** direct and **7/9** with solver assistance. **Haiku 4.5** passed **4/9** direct and **9/9** with assistance.
+
 ## Contents
 
 1. [The project packets](#1-the-project-packets)
@@ -43,9 +45,10 @@ The new CAD cases produced **6/6** in each review arm on prescribed layouts. On 
 5. [Revising two deliverables after a change order](#5-revising-two-deliverables-after-a-change-order)
 6. [How the component cases compare with Kaggle](#6-how-the-component-cases-compare-with-kaggle)
 7. [CAD change orders across three deliverables](#7-cad-change-orders-across-three-deliverables)
-8. [What remains uncertain](#8-what-remains-uncertain)
-9. [Reproduce the work](#9-reproduce-the-work)
-10. [Future work and further reading](#10-future-work-and-further-reading)
+8. [How much does the harness help smaller models?](#8-how-much-does-the-harness-help-smaller-models)
+9. [What remains uncertain](#9-what-remains-uncertain)
+10. [Reproduce the work](#10-reproduce-the-work)
+11. [Future work and further reading](#11-future-work-and-further-reading)
 
 ~~~mermaid
 flowchart LR
@@ -63,7 +66,9 @@ flowchart LR
     M --> N["36 CLI requests · two files per checked package"]
     N --> I
     A --> U["9 native CAD revisions"]
-    U --> V["27 CLI requests · DXF, calculation and memo"]
+    U --> V["27 original CLI requests · DXF, calculation and memo"]
+    U --> Qsmall["36 smaller-model requests · 9 solver-only packages"]
+    Qsmall --> I
     V --> I
     K["81 frozen answer keys"] --> I
     I --> J["Paired outcomes and case-level failure analysis"]
@@ -314,7 +319,69 @@ On the cooling board, the plain submission reported 639 credits, and the referen
 
 The native DXF and separate calculation and memo bring the exercise closer to PLE's multi-artifact work. PLE's public catalogue includes applying professional drawing markups across two bid packages and routing building services in a clash-free IFC model. Here the geometry is editable 2D centreline work in a deliberately small exercise with supplied design equations. The model receives the contents of the files and returns new geometry through a schema. The experiment covers geometry, numerical checks, and revision consistency in a controlled setting. It leaves CAD-tool interaction, 3D coordination, and professional code interpretation for a different test. All cases and outputs here are original. [PLE public task catalogue](https://ple-bench.com/tasks) · [PLE evaluation guide](https://ple-bench.com/competition/guide)
 
-## 8. What remains uncertain
+## 8. How much does the harness help smaller models?
+
+A smaller model might be able to write a clean calculation and memo once the right route is known, while struggling to search the network itself. Giving it an independently checked plan can shift that work into code. To see what this buys, we compare the same model on the same cases with and without that assistance.
+
+The test reused nine original cases, six with prescribed layouts and three with network routes. This time each pair received the same independently prepared correct issued drawing, calculation, and memo. Both reviewers saw the same change order and effective project files. The direct condition got one response without solver findings or engineering tools. The harness-assisted condition got one response with the deterministic checker's solution for the revised geometry and engineering metrics. Both used the same output schema, file writer, scoring rules, and CLI limits.
+
+| Model | Fixed model identifier | Provider and route | Size and precision | Output settings | Why included |
+|---|---|---|---|---|---|
+| Claude Haiku 5.5 | `claude-haiku-5-5` | Anthropic subscription via `claude -p` | Unpublished | Low effort CLI flag, tools disabled, common schema | Smaller current model in the same family as the prior Sonnet tests |
+| Claude Haiku 4.5 | `claude-haiku-4-5-20251001` | Anthropic subscription via `claude -p` | Unpublished | Same CLI flag, tools disabled, common schema | Earlier small model for a second within-model comparison |
+
+~~~mermaid
+flowchart TD
+    F["9 cases · fixed earlier files and updated project packet"] --> D["One Claude Code response · direct"]
+    F --> C["Deterministic routing and engineering checks"]
+    C --> A["One Claude Code response · harness-assisted"]
+    F --> A
+    C --> S["Solver-only control · templated handoff"]
+    D --> W["Same schema and three artifact writers"]
+    A --> W
+    S --> W
+    W --> G["Read drawing, calculation, and memo · grade whole package"]
+~~~
+
+For the solver-only control, the same deterministic evaluator writes the drawing, numerical calculation, and a short templated memo without calling a model. This separates design computation and packaging from what a model adds. The frozen references use the same authored equations. This control establishes how well the package can be assembled when the problem is fully specified. The scorer checks the memo's factual fields and that it has an explanation. It does not assess how useful that explanation would be to a reviewer.
+
+### Paired outcomes
+
+| Model | Cases | Condition | Correct | Readable wrong | Unreadable | Correct among readable | Median CLI s |
+|---|---|---|---:|---:|---:|---:|---:|
+| Haiku 5.5 | Prescribed (6) | Direct | 5 | 0 | 1 | 5/5 | 27.6 |
+| Haiku 5.5 | Prescribed (6) | Harness | 4 | 0 | 2 | 4/4 | 25.5 |
+| Haiku 5.5 | Network (3) | Direct | 1 | 0 | 2 | 1/1 | 150.0 |
+| Haiku 5.5 | Network (3) | Harness | 3 | 0 | 0 | 3/3 | 127.9 |
+| Haiku 5.5 | All (9) | Direct | 6 | 0 | 3 | 6/6 | 28.9 |
+| Haiku 5.5 | All (9) | Harness | 7 | 0 | 2 | 7/7 | 35.1 |
+| Haiku 4.5 | Prescribed (6) | Direct | 4 | 2 | 0 | 4/6 | 74.3 |
+| Haiku 4.5 | Prescribed (6) | Harness | 6 | 0 | 0 | 6/6 | 76.4 |
+| Haiku 4.5 | Network (3) | Direct | 0 | 1 | 2 | 0/1 | 150.0 |
+| Haiku 4.5 | Network (3) | Harness | 3 | 0 | 0 | 3/3 | 21.9 |
+| Haiku 4.5 | All (9) | Direct | 4 | 3 | 2 | 4/7 | 99.9 |
+| Haiku 4.5 | All (9) | Harness | 9 | 0 | 0 | 9/9 | 65.1 |
+
+![Accepted, readable wrong, and unreadable packages from the smaller-model CAD comparison](figures/small_cad_outcomes.png)
+
+Compare the direct and assisted rows within each model and case group. A readable wrong package passed the format check and failed at least one engineering or consistency check. An unreadable package failed at the response or artifact boundary. The chart counts complete packages, and the table shows the score after excluding unreadable replies as a separate check.
+
+Haiku 5.5 had two paired repairs and one regression. On network routes it passed 1/3 direct and 3/3 with assistance. Haiku 4.5 had 5 paired repairs and 0 regressions. On network routes it passed 0/3 direct and 3/3 with assistance. There were 7 unreadable replies (3 CLI refusals, 4 CLI timeouts). For Haiku 5.5, the two conditions tie on readable replies. For Haiku 4.5, the ordering stays the same. Durations are CLI wall times. They exclude solver time. Direct ran before assisted in each pair, so cache effects and service load can affect duration.
+
+**Haiku 5.5, cad-net-01.** The correct revised package costs 619 credits. The direct package was unreadable. The assisted package passed every check. Assisted [DXF](data/small_cad_runs/cad-net-01/haiku55/harness/drawing.dxf) · [calculation](data/small_cad_runs/cad-net-01/haiku55/harness/calculation.json) · [memo](data/small_cad_runs/cad-net-01/haiku55/harness/memo.md).
+
+**Haiku 4.5, cad-net-02.** Both packages reported a total route length of 44 plan units and three bends. The direct drawing chose a different pair with one shared edge and reported a cost of 637 credits. The assisted drawing matched the reference pair, which shares no edges and costs 558 credits. The companion calculation and memo passed as well. Direct [DXF](data/small_cad_runs/cad-net-02/haiku45/direct/drawing.dxf) · [calculation](data/small_cad_runs/cad-net-02/haiku45/direct/calculation.json) · Assisted [DXF](data/small_cad_runs/cad-net-02/haiku45/harness/drawing.dxf) · [calculation](data/small_cad_runs/cad-net-02/haiku45/harness/calculation.json).
+
+**Unreadable example, cad-02.** The CLI recorded a refusal for Haiku 5.5 in the direct arm, so there was no saved package to score. [Cached invocation](data/cache/6a10bffe534d03b4b2644502de79de5776bc81e54b1df7bdcd92e46321c070cf.json)
+
+### What the control tells us
+
+The solver-only route passed 9/9. It generated all three required artifacts using zero model calls. For these structured cases, the model's engineering output can be checked against a package the solver already knows how to deliver. A useful next check on the model's role would need a memo or handoff whose quality is measured beyond field agreement.
+
+This is a controlled comparison on reused original cases. The intentionally clean earlier files differ from the earlier Sonnet runs, which started from that model's own first issue. Use the within-model comparisons for the harness effect. The solved geometry and metrics supplied to the assisted model are the experimental treatment, so the result does not show how an assistant would handle a new problem without a suitable deterministic checker. [Haiku 5.5 model documentation](https://platform.claude.com/docs/en/models/haiku-5-5/overview) · [Haiku 4.5 model documentation](https://platform.claude.com/docs/en/models/haiku-4-5/overview)
+
+
+## 9. What remains uncertain
 
 The development benchmark reached a ceiling on all engineering decisions after accounting for one format failure. The challenge uses a small set with supplied formulas and a precisely specified release register. Its evidence checker knows these domain rules in advance, and the inventory, recomputation, and eligibility check arrive together. Any observed gain would apply to that bundle. We have only one run per condition and case.
 
@@ -322,7 +389,7 @@ The two kinds of challenge draft serve different purposes. Natural drafts reflec
 
 The mid-job test writes separate calculation and memo JSON files from one structured reply. The visible engineering drawings are derived views. The CAD study adds native DXF output. External standards, 3D coordination, and editing models directly in a CAD application remain open. Evidence from these fictional exercises does not qualify a design for real engineering use. The [protocol](data/PROTOCOL.md) records when comparisons and failure injections were set, what was collected, and the tracing outage.
 
-## 9. Reproduce the work
+## 10. Reproduce the work
 
 In the notebook directory, with Python, Jupyter, requests, jsonschema, ezdxf, and matplotlib installed, replay the saved results:
 
@@ -333,6 +400,7 @@ python revision.py
 python revision.py --pack assemblies
 python cad.py
 python cad.py --pack network
+python small_cad.py
 jupyter nbconvert --to notebook --execute --inplace 54_engineering_harness.ipynb
 ~~~
 
@@ -348,7 +416,9 @@ The [component verdicts](data/revision_results.json) and [assembly verdicts](dat
 
 The two scored CAD packs used 27 CLI invocations and 878.0 cumulative CLI seconds. The subscription CLI does not establish incremental spend. The protocol documents an excluded wiring trial and its unit correction. [Prescribed-layout results](data/cad_results.json) · [Network-routing results](data/cad_network_results.json)
 
-## 10. Future work and further reading
+The smaller-model comparison used 36 matched subscription CLI invocations, with 2543.8 cumulative CLI seconds. Replay makes zero fresh calls. [Smaller-model results](data/small_cad_results.json) · [Solver-only results](data/small_cad_solver.json)
+
+## 11. Future work and further reading
 
 ### Future work
 

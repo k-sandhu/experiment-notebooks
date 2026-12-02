@@ -210,3 +210,52 @@ replay recreates the three native artifacts per run.
 Langfuse was unavailable for native CAD collection. A scoped backfill attempt
 received connection refused. Both scored packs and the excluded wiring
 calls are preserved in the local reply cache.
+
+## Smaller-model CAD comparison
+
+Before collection, fix the nine previously authored CAD cases: six
+prescribed layouts and three constructed routes. Both arms for each
+model receive exactly the same effective public documents and previously
+issued artifacts. An independently written reference R1 package serves
+as the common issue, so this study does not inherit a different R1 model
+error per provider or arm. The direct condition receives no engineering
+tools, review, or solver findings. The harness-assisted condition adds
+the deterministic made-from-public-files solution. Each gets one CLI
+invocation with the same output schema and limits. The schema, DXF writer,
+and final scorer are common experimental infrastructure.
+
+Use Claude Haiku 5.5 and fixed Claude Haiku 4.5 dated 2025-10-01 through
+Claude Code. Check CLI model metadata before accepting an outcome. Both
+use the same CLI low-effort flag and the CAD schema defaults. Start with
+the first measured case as a route check, then run all nine cases
+per supported model. The total budget is 36 scored model invocations.
+Store raw cache records and grade emitted files with the existing scorer.
+A zero-call solver-only control materializes those same three artifacts
+with a templated memo. This control tests whether a model adds to the
+scored outcome when the engineering computation is already specified.
+The scorer checks factual memo fields and requires nonempty prose, so it
+does not measure the value added by natural-language explanations.
+Report paired corrections and regressions, readable wrong and unreadable
+packages, accuracy on readable packages, and CLI duration separately
+by model, arm, and case type. These cases were used with Sonnet already.
+The small-model answers have not been inspected before this collection.
+
+### Smaller-model results and replay
+
+Haiku 5.5 passed 6/9 direct and 7/9 with solver assistance. All
+available packages passed. Two direct network calls timed out and three
+calls across the two conditions returned CLI refusals. No cause was
+established for the refusals. The assisted condition repaired both
+direct timeouts on the matched network cases and regressed once due
+to a refusal on a prescribed layout.
+
+Haiku 4.5 passed 4/9 direct and 9/9 assisted, with five repairs and
+zero regressions. The direct run had two timeouts and three readable
+wrong packages. Both models' assisted network runs passed 3/3.
+The solver-only control passed 9/9. Its short memo is templated
+and no prose-quality distinction is claimed. One preflight case
+confirmed each pinned CLI model and is included in the final counts
+from cache. There were 36 distinct model invocations. No retries
+were added to the paired outcomes. The CLI was run under a subscription,
+so incremental spend is unavailable. The notebook and runner replay
+from cache. The local Langfuse service refused the backfill connection.
