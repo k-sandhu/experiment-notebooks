@@ -94,7 +94,7 @@ def small_cli():
         parser.error("--models must use the chosen backend")
     cases = load_small_cases()[:args.limit]
     rows, control = run_small(cases, models, args.live, args.workers)
-    prefix = "small_cad" if args.backend == "anthropic" else "codex_cad"
+    prefix = "small_cad" if args.backend == "anthropic" else "codex_cad_chatgpt"
     suffix = "" if args.limit == N_CASES and models == list(available) else (
         f"_first_{args.limit}_{'_'.join(models)}")
     save_json(DATA / f"{prefix}_results{suffix}.json", rows)

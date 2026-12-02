@@ -279,3 +279,16 @@ login. The response service returned model_not_found with subreason
 model_not_in_accessible_catalog for both IDs in both conditions. This
 operational outcome yielded no model answers. Preserve all four requests
 and replies under version v0.6.0 before testing any alternative route.
+
+The installed npm Codex CLI 0.160.1 accepts both pins under the same
+ChatGPT login. Its two first-case pairs confirmed the requested model
+in the banner and returned structured replies. Use that CLI for the
+full matched comparison, reusing these first responses. The older
+CLI's four access errors stay outside the scores.
+
+Collection on Codex CLI 0.160.1 completed all 36 matched invocations.
+Terra scored 8/9 direct and 9/9 assisted. Luna scored 0/9 direct and
+9/9 assisted. All responses were readable. Luna's nine direct packages
+all disagreed with a numerical reference. Eight also selected a
+different design and emitted different route geometry. Offline replay
+verified the original settings, responses, and submitted files.

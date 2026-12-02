@@ -36,6 +36,8 @@ The new CAD cases produced **6/6** in each review arm on prescribed layouts. On 
 
 On the smaller-model replay, **Haiku 5.5** passed **6/9** direct and **7/9** with solver assistance. **Haiku 4.5** passed **4/9** direct and **9/9** with assistance.
 
+The same CAD comparison gave **GPT-6.1 Terra** 8/9 direct and 9/9 assisted and **GPT-6 Luna** 0/9 direct and 9/9 assisted.
+
 ## Contents
 
 1. [The project packets](#1-the-project-packets)
@@ -381,6 +383,43 @@ The solver-only route passed 9/9. It generated all three required artifacts usin
 This is a controlled comparison on reused original cases. The intentionally clean earlier files differ from the earlier Sonnet runs, which started from that model's own first issue. Use the within-model comparisons for the harness effect. The solved geometry and metrics supplied to the assisted model are the experimental treatment, so the result does not show how an assistant would handle a new problem without a suitable deterministic checker. [Haiku 5.5 model documentation](https://platform.claude.com/docs/en/models/haiku-5-5/overview) · [Haiku 4.5 model documentation](https://platform.claude.com/docs/en/models/haiku-4-5/overview)
 
 
+### Terra and Luna under the same controls
+
+We used GPT-6.1 Terra and GPT-6 Luna at low effort through Codex CLI 0.160.1. Their fixed IDs
+are gpt-6.1-terra and gpt-6-luna. Model parameter counts and precision were unavailable.
+Shell and web access were disabled. Each model received the same original issue, revised
+files, schema, scoring and solver findings as in the Haiku comparison. The two CLI
+implementations differ. Comparisons of harness assistance are paired within each model.
+
+| Model | Cases | Condition | Correct | Readable wrong | Unreadable | Correct among readable |
+|---|---|---|---:|---:|---:|---:|
+| GPT-6.1 Terra | All | Direct | 8/9 | 1 | 0 | 8/9 |
+| GPT-6.1 Terra | All | Harness | 9/9 | 0 | 0 | 9/9 |
+| GPT-6.1 Terra | Prescribed | Direct | 5/6 | 1 | 0 | 5/6 |
+| GPT-6.1 Terra | Prescribed | Harness | 6/6 | 0 | 0 | 6/6 |
+| GPT-6.1 Terra | Network | Direct | 3/3 | 0 | 0 | 3/3 |
+| GPT-6.1 Terra | Network | Harness | 3/3 | 0 | 0 | 3/3 |
+| GPT-6 Luna | All | Direct | 0/9 | 9 | 0 | 0/9 |
+| GPT-6 Luna | All | Harness | 9/9 | 0 | 0 | 9/9 |
+| GPT-6 Luna | Prescribed | Direct | 0/6 | 6 | 0 | 0/6 |
+| GPT-6 Luna | Prescribed | Harness | 6/6 | 0 | 0 | 6/6 |
+| GPT-6 Luna | Network | Direct | 0/3 | 3 | 0 | 0/3 |
+| GPT-6 Luna | Network | Harness | 3/3 | 0 | 0 | 3/3 |
+
+![Accepted revised packages on the matched Terra and Luna cases](figures/codex_cad_outcomes.png)
+
+The bars compare accepted, wrong and unreadable cases in each matched review condition.
+
+GPT-6.1 Terra repaired 1 matched packages and regressed on 0. On the network cases it passed 3/3 direct and 3/3 assisted.
+
+For cad-06, its direct package failed drawing.option, calculation.option, memo.option, calculation.metrics, memo.metrics, drawing.routes. The assisted package passed every check. [Direct calculation](data/small_cad_runs/cad-06/terra/direct/calculation.json)
+
+GPT-6 Luna repaired 9 matched packages and regressed on 0. On the network cases it passed 0/3 direct and 3/3 assisted.
+
+For cad-01, its direct package failed drawing.option, calculation.option, memo.option, calculation.metrics, memo.metrics, drawing.routes. The assisted package passed every check. [Direct calculation](data/small_cad_runs/cad-01/luna/direct/calculation.json)
+
+All 36 replies were readable.
+
 ## 9. What remains uncertain
 
 The development benchmark reached a ceiling on all engineering decisions after accounting for one format failure. The challenge uses a small set with supplied formulas and a precisely specified release register. Its evidence checker knows these domain rules in advance, and the inventory, recomputation, and eligibility check arrive together. Any observed gain would apply to that bundle. We have only one run per condition and case.
@@ -401,6 +440,7 @@ python revision.py --pack assemblies
 python cad.py
 python cad.py --pack network
 python small_cad.py
+python small_cad.py --backend openai
 jupyter nbconvert --to notebook --execute --inplace 54_engineering_harness.ipynb
 ~~~
 
@@ -417,6 +457,8 @@ The [component verdicts](data/revision_results.json) and [assembly verdicts](dat
 The two scored CAD packs used 27 CLI invocations and 878.0 cumulative CLI seconds. The subscription CLI does not establish incremental spend. The protocol documents an excluded wiring trial and its unit correction. [Prescribed-layout results](data/cad_results.json) · [Network-routing results](data/cad_network_results.json)
 
 The smaller-model comparison used 36 matched subscription CLI invocations, with 2543.8 cumulative CLI seconds. Replay makes zero fresh calls. [Smaller-model results](data/small_cad_results.json) · [Solver-only results](data/small_cad_solver.json)
+
+The Codex comparison collected 36 invocations. Four access errors from the older CLI are archived as a separate preflight. [Results](data/codex_cad_chatgpt_results.json) · [Harness versions](VERSIONS.md)
 
 ## 11. Future work and further reading
 
