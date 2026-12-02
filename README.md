@@ -259,9 +259,14 @@ template by hand. A number taken from the wrong column or put on the wrong line 
 some of these mistakes leave every total intact. This experiment tests whether a model can write the conversion
 for each workbook, and which automatic checks catch the mistakes it makes.
 
+A workbook that remains in daily use poses a different problem. When a planner changes a stock count or a rate,
+the edit needs to reach the report while preserving the workbook's formulas and layout. That requires test
+files with a known answer and a way to check whether the next edit will still work.
+
 | # | Notebook | Goal and question | Headline result |
 |---|---|---|---|
 | 30 | [Twenty differently built workbooks, one set of financial statements](notebooks/30-workbook-to-statements/) | A group's finance team turns each subsidiary's year-end workbook into statements in one house format, and a number on the wrong line or from the wrong column can look perfectly tidy. On 20 fictional subsidiary workbooks with exact answers (18 countries, five languages, layouts from trial balances to ERP exports, two with errors of their own), can a model write a conversion program for each, with tie-out checks and a second model's look at the PDF sending it back to fix problems? Writers: Claude Sonnet 5.5 and GPT-6.1 Sol; reviewer: Claude Opus 5.5; reference: a fixed keyword mapper. Which check catches which mistake, and does the loop ever change a number to make the checks pass? | All 40 final statements were exactly right (66 amounts and the heading each), at the ceiling for both writers, and no wrong statement ever passed the checks. Sonnet's first programs were right on 20 of 20; GPT's on 16, the other 4 stopped with an error and were fixed in one repair. The keyword mapper got 3 of 20. Both writers kept the subsidiaries' numbers on the two broken workbooks and declared the exact difference. Of 20 planted mistakes, the tie-out checks caught the 8 that broke a total and the visual review caught 19, including wrong units, a near-duplicate company and amounts moved within one subtotal |
+| 55 | [Building verifiable Excel workbooks for editing experiments](notebooks/55-complex-excel-harness/) | An edit to a rate or a stock count can change reports several tabs away. Which recurring features appear in 1,200 publicly available workbook files, and can they inform 100 new workbooks with checkable answers across ten work settings? | The URL collection covers 727 source families. All 100 generated workbook pairs passed independent calculations, saved-value and recalculation checks, and preservation checks. Three wrong submissions and one invalid file were detected in controlled tests. |
 
 ## Creating presentations
 
@@ -412,6 +417,7 @@ command-line tool installed and signed in.
 | [38](notebooks/38-long-text-edits/) | Nothing extra; every merge method runs again on the cached replies (needs `git`, and GNU `patch` for that method) | `NB_LIVE=1`; `NB_N_DOCS` and `NB_MODELS` set the size; capped at 3,000 CLI calls, USD 80 of Claude list price and USD 15 of OpenRouter spend | `OPENROUTER_API_KEY`; `claude`, `codex` |
 | [39](notebooks/39-rust-vs-python/) | Nothing extra; the notebook reads the saved programs and measurements | `python -m bench.sessions run-all --kind main` and `--kind langs`, `python -m bench.oneshot run --protocol v2` and `export` (all skipped while the saved results match their request hashes; new sessions need `OPENROUTER_API_KEY` for the open-weight models), then `python -m bench.measure all` and `anchor --authors opus55`: about seven hours of local timing on mains power, Windows only | `claude`, `codex`, `muse`; Rust 1.99, MSVC 19.40, Go 1.27, .NET SDK 8, Java 23, Node.js 22, Python 3.13 with NumPy 2.2 |
 | [45](notebooks/45-handwritten-forest-lstm/) | Nothing extra; the notebook reads the saved replies and trained reference weights | `NB45_FRESH=1` and delete the reply files to replace; `MODELS`, `TASKS` and `N_REPEATS` set the size (the full set of 144 requests cost about US$118 at list prices plus a Muse subscription) | `OPENROUTER_API_KEY`; `claude`, `codex`, `muse` |
+| [55](notebooks/55-complex-excel-harness/) | The notebook's own `requirements.txt`; replays source features and workbook checks from the saved data | `python generate.py --count 100` regenerates the workbooks and `python collect.py --target 1200` refreshes public source metadata | Node.js and the bundled spreadsheet engine for workbook generation |
 
 ## Data and licences
 
@@ -466,6 +472,7 @@ here with their data and caches.
 | 42 | Synthetic SQL schemas, teacher-generated parameters, frozen GloVe subset and pinned Pythia diagnostic statistics | Schema requests authored for the experiment; pretrained vectors/reference are older inputs, not fresh target data | GloVe pretrained vectors PDDL; Pythia Apache 2.0; exact subset and pinned reference provenance retained |
 | 44 | Twelve fictional business and public-sector briefs (data tables and analyst notes) generated in code with exact answers | Fresh: generated 5 November 2026 | This repository |
 | 45 | Synthetic classification rows (four tasks, 200 to 1,500 labelled rows and 5,000 hidden rows each) and two 700-day daily-sales series, generated in code from fixed seeds | Fresh: generated 9 November 2026 (two sets reproduce the 5 November pilot) | This repository |
+| 55 | URL and hash manifest for 1,200 public Excel files and 100 fictional edit cases with exact answers | Synthetic cases created 2 December 2026. Public sources calibrate structure | [Source manifest and publisher terms](notebooks/55-complex-excel-harness/data/source_manifest.jsonl). Synthetic instructions and generator in this repository |
 
 ## For AI agents
 
