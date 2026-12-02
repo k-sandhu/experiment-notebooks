@@ -27,6 +27,14 @@ def authority_prompt(direct_prompt):
         + direct_prompt.split("\n\n", 1)[1]
     )
 
+def compile_intake(case_id, public_files, selection, solve):
+    transmittal = public_files.get(selection["release"], "").splitlines()
+    expected_header = f"Tabletop transmittal | {case_id} | R2"
+    if (len(transmittal) < 2 or transmittal[0].strip() != expected_header
+            or not transmittal[1].startswith("Approved / ")):
+        raise ValueError("Select an explicitly approved R2 transmittal for this project.")
+    return solve(case_id, public_files, selection)
+
 def initial_package(case):
     directory = DATA / "professional_cad_runs" / case["id"] / "issued"
     write_cad_bundle(directory, candidate_bundle(case["initial"]), case["plan_unit"])
@@ -51,7 +59,7 @@ def run_professional_pair(case, prior, prior_option, name, collector, solve):
     else:
         save_json(target / "intake.json", selection)
         try:
-            proposal = solve(case["id"], files, selection)
+            proposal = compile_intake(case["id"], files, selection, solve)
         except (KeyError, ValueError) as error:
             assisted = {"status": "wrong", "failed": [f"release gate: {error}"]}
         else:
@@ -79,7 +87,7 @@ def controls(cases, solve):
     for case in cases:
         files = case["initial_files"] | case["revision_files"]
         approved = case["revised"]
-        rebuilt = solve(case["id"], files, approved["sources"])
+        rebuilt = compile_intake(case["id"], files, approved["sources"], solve)
         assert rebuilt == approved, case["id"]
         path = DATA / "professional_cad_runs" / case["id"] / "reference_compiler"
         prior = case["initial"]["option"]

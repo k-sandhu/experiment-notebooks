@@ -482,6 +482,17 @@ These are four fictional packets with specified engineering rules. The result me
 splitting source interpretation from engineering computation helps on these cases. It does
 not assess open-ended code interpretation or how persuasive the templated memo is.
 
+### Approval gate replay
+
+Version v0.7.1 now requires the current R2 transmittal to carry an explicit approval marker.
+It compiled all four approved controls and blocked all four draft and all four outdated
+transmittals. The sixteen cached model outcomes stayed the same.
+
+A separate control supplied an approved transmittal with a stale plan attachment. All four of
+those combinations still compiled and failed the reference source check. The approval gate
+establishes the authority of the selected transmittal. Attachment scope still depends on the
+record choices. [Original gate audit](data/release_gate_v070.json) · [Hardened gate audit](data/release_gate_v071.json) · [Version history](VERSIONS.md)
+
 ## 10. What remains uncertain
 
 The development benchmark reached a ceiling on all engineering decisions after accounting for one format failure. The challenge uses a small set with supplied formulas and a precisely specified release register. Its evidence checker knows these domain rules in advance, and the inventory, recomputation, and eligibility check arrive together. Any observed gain would apply to that bundle. We have only one run per condition and case.
@@ -504,6 +515,7 @@ python cad.py --pack network
 python small_cad.py
 python small_cad.py --backend openai
 python professional_cad.py
+python release_gate_check.py
 jupyter nbconvert --to notebook --execute --inplace 54_engineering_harness.ipynb
 ~~~
 
@@ -523,7 +535,7 @@ The smaller-model comparison used 36 matched subscription CLI invocations, with 
 
 The Codex comparison collected 36 invocations. Four access errors from the older CLI are archived as a separate preflight. [Results](data/codex_cad_chatgpt_results.json) · [Harness versions](VERSIONS.md)
 
-The new coordination comparison collected 16 subscription CLI invocations and replays its case pack from cache. Inspect the [results](data/professional_cad_results.json), [compiler controls](data/professional_cad_controls.json), and [harness version history](VERSIONS.md).
+The published version tags preserve the original DXF bytes. Rewriting them from cache can reorder non-geometry DXF class records across processes. Drawing vertices and issue stamps match. The new coordination comparison collected 16 subscription CLI invocations and replays its case pack from cache. Inspect the [results](data/professional_cad_results.json), [compiler controls](data/professional_cad_controls.json), and [harness version history](VERSIONS.md).
 
 ## 12. Future work and further reading
 
