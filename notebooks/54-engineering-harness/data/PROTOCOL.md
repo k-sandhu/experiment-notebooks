@@ -78,3 +78,64 @@ reuses the same strict parser and caches offline. Incremental subscription
 spend is unavailable.
 
 Langfuse remained unavailable during both iterations. The scoped backfill again received connection refused. The raw CLI reply cache is complete.
+
+## Mid-job revision study
+
+Eight original fictional exercises were authored with the gpt-6.2-astra
+subagent on December 1, 2026. Two each cover a load fixture, drainage
+system, low-voltage distribution, and a thermal system. Two operating
+modes interact with three constraints and eight candidate options in each
+revision. Freeze cases, grading tolerances, and comparison before collecting
+model output. All original releases authorize a selection. The updated
+release requires four replacements, leaves three catalogues without an
+eligible option, and asks for a pending input once.
+
+Use Claude Sonnet 5.5 at low effort via the subscription Claude Code CLI.
+Allow one CLI invocation for the initial package and one per R2 arm on
+the same earlier files, for 24 invocations. The CLI receives a JSON
+Schema and is bounded by four turns and 150 seconds. Validate locally
+before materializing calculation.json and memo.json. The R1 call never
+sees the R2 attachments. Each reviewer sees both actual R1 files and
+the same change order. Verification adds a domain-specific deterministic
+solver reading only public documents, including its selected option,
+constraint maxima, and eligible set. It has no access to the frozen
+reference or to future responses. The final grader reads both files
+independently and uses the frozen key. The reference was generated
+with the same domain equations as the live verifier. This comparison
+isolates the value of supplying a trusted recomputation under known
+formulas. It does not independently validate those formulas.
+
+Primary outcome is whole-package acceptance on R2 by matched case.
+Secondary outcomes are valid structure, numerical checks, choice,
+withdrawal, and agreement between files. Report readable wrong and
+unreadable packages separately. Score withdrawal relative to the
+recorded R1 calculation's choice, so a wrong initial choice does not
+remove the obligation to retract it when the revised disposition changes.
+
+## 2026-12-02 · Coupled assemblies after the single-component ceiling
+
+Both reviews accepted all eight revised component cases. The initial
+phase accepted seven. To obtain a more demanding original test, freeze
+another four gpt-6.2-astra-authored cases with three jointly chosen
+component types, competing modes, and a compatibility and availability
+overlay that arrives with the change order. Preserve the same model,
+schema, rollout, review budget, and outcomes. Analyze the two packs
+separately. Twelve additional CLI invocations are planned, one initial
+call plus two matched review calls for each assembly case. The study
+continues to use only original fixtures, with published PLE descriptions
+consulted strictly for comparison.
+
+### Mid-job revision results and recording
+
+The two packs used 36 distinct subscription CLI invocations, all of which
+emitted locally valid structured output. All saved calculation and memo
+pairs agreed on revision, design decision, option and reported ratios.
+The eight revised component cases passed in both arms. The four revised
+assembly cases produced 3/4 for plain review and 4/4 for independent
+verification. Both selected the correct option or disposition on all 12
+cases. The only matched difference involved a missing eligible alternative
+in the plain assembly-fixture calculation. There were no wrong choices
+after revision. The initial thermal-02 issue incorrectly claimed it
+needed an input, so neither correct revised memo had an earlier issued
+option to withdraw. The scoped Langfuse backfill received connection
+refused. Raw responses and separate output files were saved locally.

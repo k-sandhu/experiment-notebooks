@@ -307,10 +307,12 @@ class Collector:
         self.live = live
         self.connection = tracing() if live else None
 
-    def call(self, case, step, prompt, repeat=0):
+    def call(self, case, step, prompt, repeat=0, schema=None):
         request = {"case": case["id"], "step": step, "repeat": repeat, "model": MODEL,
                    "effort": EFFORT, "timeout_s": TIMEOUT, "protocol": PROTOCOL, "prompt": prompt,
                    "tools": [], "settings": {"disableAllHooks": True}}
+        if schema is not None:
+            request.update(json_schema=schema, timeout_s=150, max_turns=4)
         key = hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
         path = DATA / "cache" / f"{key}.json"
         if path.exists():
@@ -324,6 +326,8 @@ class Collector:
                    "--tools", "", "--strict-mcp-config", "--setting-sources", "",
                    "--settings", json.dumps(request["settings"]), "--no-session-persistence",
                    "--output-format", "json"]
+        if schema is not None:
+            command.extend(["--json-schema", json.dumps(schema), "--max-turns", str(request["max_turns"])])
         start = dt.datetime.now(dt.timezone.utc)
         clock = time.monotonic()
         error = None
@@ -334,7 +338,7 @@ class Collector:
             with tempfile.TemporaryDirectory(prefix="engineering-case-") as task_dir:
                 process = subprocess.run(command, input=prompt, text=True, encoding="utf-8",
                                          errors="replace", capture_output=True, cwd=task_dir,
-                                         env=env, timeout=TIMEOUT)
+                                         env=env, timeout=request["timeout_s"])
             raw = parse(process.stdout)
             if not isinstance(raw, dict) or process.returncode or raw.get("is_error"):
                 error = f"CLI exit {process.returncode}: {process.stderr.strip() or process.stdout.strip()}"
