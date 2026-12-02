@@ -24,13 +24,15 @@ specifications, the reported ratios, and whether the two saved files agree.
 
 ## Question and study summary
 
-When does giving an engineering assistant a calculator, a source inventory, or an independent check improve the package it submits? We created **72 original fictional projects** across structural, civil, electrical, and mechanical engineering. We graded 24 development cases, 12 signed-release cases, and 12 mid-job revision cases with separately saved calculation and memo files. A further 24 cases are reserved for compound-workflow evaluation, with one used to check the runner and retry mechanism.
+When does giving an engineering assistant a calculator, a source inventory, or an independent check improve the package it submits? We created **81 original fictional projects** across structural, civil, electrical, and mechanical engineering. We graded 24 development cases, 12 signed-release cases, and 12 mid-job revision cases with separately saved calculation and memo files. Nine more cases add native CAD plans. A further 24 cases are reserved for compound-workflow evaluation, with one used to check the runner and retry mechanism.
 
 On the development cases, plain review, calculator-assisted review, and independent recalculation each passed **12/12** clean cases. The raw and inventory-assisted source conditions also passed **12/12** each. The only failed submission was a direct reply that gave a correct calculation and then put a paragraph before its JSON. **On the challenge, calculator review accepted **12/12** and evidence review accepted **12/12**. Every paired decision on package acceptance agreed.
 
 On revised single-component cases both reviews passed **8/8**. For the harder assemblies, plain review passed **3/4** and independent verification passed **4/4**. Switching to independent verification repaired 1 paired assembly outcomes and regressed 0.**
 
 Acceptance requires the full package to pass. For instance, a submission that calculates the right load and cites an unsigned row counts as a readable wrong answer. A reply that mixes prose with the requested JSON counts as unreadable. Counting those separately matters because correcting output format and correcting engineering reasoning require different changes.
+
+The new CAD cases produced **6/6** in each review arm on prescribed layouts. On the graph-routing cases, plain review passed **0/3** and independent verification passed **3/3**.
 
 ## Contents
 
@@ -39,14 +41,15 @@ Acceptance requires the full package to pass. For instance, a submission that ca
 3. [How a package passes](#3-how-a-package-passes)
 4. [Acceptance and repairs](#4-acceptance-and-repairs)
 5. [Revising two deliverables after a change order](#5-revising-two-deliverables-after-a-change-order)
-6. [How the complexity compares with Kaggle](#6-how-the-complexity-compares-with-kaggle)
-7. [What remains uncertain](#7-what-remains-uncertain)
-8. [Reproduce the work](#8-reproduce-the-work)
-9. [Future work and further reading](#9-future-work-and-further-reading)
+6. [How the component cases compare with Kaggle](#6-how-the-component-cases-compare-with-kaggle)
+7. [CAD change orders across three deliverables](#7-cad-change-orders-across-three-deliverables)
+8. [What remains uncertain](#8-what-remains-uncertain)
+9. [Reproduce the work](#9-reproduce-the-work)
+10. [Future work and further reading](#10-future-work-and-further-reading)
 
 ~~~mermaid
 flowchart LR
-    A["72 original packets"] --> B["24 development cases"]
+    A["81 original packets"] --> B["24 development cases"]
     A --> C["12 signed-release challenge cases"]
     A --> D["24 compound cases, one used for a runner check"]
     B --> E["72 CLI requests, 72 scored packages"]
@@ -59,7 +62,10 @@ flowchart LR
     A --> M["12 mid-job revision cases"]
     M --> N["36 CLI requests · two files per checked package"]
     N --> I
-    K["72 frozen answer keys"] --> I
+    A --> U["9 native CAD revisions"]
+    U --> V["27 CLI requests · DXF, calculation and memo"]
+    V --> I
+    K["81 frozen answer keys"] --> I
     I --> J["Paired outcomes and case-level failure analysis"]
 ~~~
 
@@ -225,7 +231,7 @@ The assembly drawing uses the saved independent verification result, including i
 
 Compare any drawing with the saved calculation and memo. The drawing is a schematic of the submitted option, with catalogue information where a selected ID resolves. It illustrates the release result and shows agreement between files. The grader separately checks correctness against the reference.
 
-## 6. How the complexity compares with Kaggle
+## 6. How the component cases compare with Kaggle
 
 The closest public Physical-Engineering's Last Exam task to our revision workflow is the structural drawing correction exercise. It asks an agent to act on markups across two bid packages, update sheet indexes, and document how it resolved comments. The public low-voltage cable sizing exercise likewise balances physical constraints and cost, but works against building design inputs and produces a design basis and constraint register. The public mechanical coordination example reconstructs a data hall and routes multiple services in an IFC model. We compared these published descriptions and the competition guide. [PLE task catalogue](https://ple-bench.com/tasks)
 
@@ -239,27 +245,98 @@ The closest public Physical-Engineering's Last Exam task to our revision workflo
 
 The assembly exercises add search and constraints that the earlier one-component benchmark lacked. The public PLE examples still demand broader work that includes interpreting varied project records and standards, creating and checking CAD or IFC artifacts, and working through longer sequences. Our accuracy measures a deliberately bounded comparison and cannot be converted into a PLE score or difficulty percentile. [PLE competition guide](https://ple-bench.com/competition/guide) · [PLE benchmark paper](https://arxiv.org/abs/2610.30537)
 
-## 7. What remains uncertain
+## 7. CAD change orders across three deliverables
+
+A route can become unusable without any equipment changing. Suppose a reserved footprint moves into an existing run and the new operating schedule raises demand. The run now has to clear the footprint and satisfy the tighter operating limit. Moving the line in a drawing alone would leave the calculations and handoff out of date. The task here is to issue the new drawing, calculations, and memo as one coordinated package.
+
+GPT-6.2 Astra authored the fictional projects from scratch. The catalogue pack tests two simultaneous runs on 12 prescribed candidate layouts per case. Each layout has exact coordinates, two material-specific runs, and different engineering and cost responses to length and bends. A revised plan moves the second outlet, relocates the keepout, and tightens the operating limit. Each revision excludes the original winning design.
+
+Both arms reached the ceiling on the prescribed layouts, so a second pack required route construction. Each of its three cases has a network of 20 waypoints and 31 physical edges. The two runs must be feasible individually and as a pair. The solver considers thousands of path pairs and applies keepouts, effort limits, and shared-edge capacity before comparing unrounded costs. The signed change order moves a terminal and changes the fixture footprint and effort limits.
+
+### What each reviewer sees
+
+The original `R1` call sees the issue, plan, worksheet, and catalogue. It produces a schema-constrained response. The harness validates it, then writes two editable route polylines and the submitted keepout geometry into an R2010 DXF with explicit drawing units. It writes the calculation to JSON and the handoff to Markdown. The model supplies every plotted vertex. The writer does not derive a drawing from the option name.
+
+The original package is read back from disk. Both `R2` calls see those same three files and the same signed change order. Plain review works from the files alone. Independent verification receives a deterministic solve of the effective public plan and engineering rules, including the proposed geometry and numerical results. Both get one invocation at the same Claude Sonnet 5.5 setting. The reference keys are outside the prompts. The verifier and reference use the same authored engineering equations. [Writing DXF polylines](https://ezdxf.readthedocs.io/en/stable/tutorials/lwpolyline.html) · [Collection protocol](data/PROTOCOL.md)
+
+~~~mermaid
+flowchart TD
+    P["Original plans, constraints and sources"] --> A["Claude Sonnet 5.5 via claude -p · initial package"]
+    A --> W["Validate and save DXF, calculation and memo"]
+    C["Issued change order"] --> R["Claude Sonnet 5.5 via claude -p · plain review"]
+    C --> S["Deterministic solver from public files"]
+    C --> V["Claude Sonnet 5.5 via claude -p · verified review"]
+    S --> V
+    W --> R
+    W --> V
+    R --> G["Read and grade all three revised files"]
+    V --> G
+~~~
+
+Grade the files actually written. The DXF audit checks format and units. The scorer also checks exact tagged route sequences, active keepout rectangles, and revision and option stamps. It treats a route that still uses the old vertices as wrong even if the stamp was updated. The calculation is checked for source IDs and governing metrics. The memo must record the same measured values and design disposition, with an explicit withdrawal where needed. A package passes when all three artifacts meet the checks. Correct, stale-geometry and missing-memo controls ran for every case.
+
+### Results and actual submitted plans
+
+| Cases | Submission | Correct | Readable wrong | Unreadable |
+|---|---|---:|---:|---:|
+| Prescribed layouts (6) | Original issue | 6 | 0 | 0 |
+| Prescribed layouts (6) | Plain review | 6 | 0 | 0 |
+| Prescribed layouts (6) | Independent verification | 6 | 0 | 0 |
+| Network routes (3) | Original issue | 2 | 1 | 0 |
+| Network routes (3) | Plain review | 0 | 3 | 0 |
+| Network routes (3) | Independent verification | 3 | 0 | 0 |
+
+![Counts of revised packages by review method and outcome](figures/cad_acceptance.png)
+
+Compare review methods within each panel. Each number is the number of complete packages in that segment.
+
+Both methods passed all six revised prescribed layouts. On the three network revisions, the verified arm recovered 3 matched packages and regressed 0. Plain review had 2 readable packages with a route or keepout error, and verification had 0. Across the initial and revised issues, 27/27 submissions passed schema validation and were written to disk. These are small, paired comparisons, with exact-case outcomes rather than population estimates.
+
+The left panel in each figure shows the initial drawing. The centre and right panels show the two independently submitted revised drawings. Lines and shaded keepouts come from the DXFs read back by the grader. Equal axes across the panels make a moved route or keepout visible. A missing submission leaves its panel blank.
+
+![Submitted DXF plans for Twin dye-tracer panel](figures/submitted_cad-net-01.png)
+
+Plain [DXF](data/cad_runs/cad-net-01/plain/drawing.dxf) · [calculation](data/cad_runs/cad-net-01/plain/calculation.json) · [memo](data/cad_runs/cad-net-01/plain/memo.md) · Verified [DXF](data/cad_runs/cad-net-01/verified/drawing.dxf) · [calculation](data/cad_runs/cad-net-01/verified/calculation.json) · [memo](data/cad_runs/cad-net-01/verified/memo.md)
+
+![Submitted DXF plans for Two-stream landscape board](figures/submitted_cad-net-02.png)
+
+Plain [DXF](data/cad_runs/cad-net-02/plain/drawing.dxf) · [calculation](data/cad_runs/cad-net-02/plain/calculation.json) · [memo](data/cad_runs/cad-net-02/plain/memo.md) · Verified [DXF](data/cad_runs/cad-net-02/verified/drawing.dxf) · [calculation](data/cad_runs/cad-net-02/verified/calculation.json) · [memo](data/cad_runs/cad-net-02/verified/memo.md)
+
+![Submitted DXF plans for Dual probe display](figures/submitted_cad-net-03.png)
+
+Plain [DXF](data/cad_runs/cad-net-03/plain/drawing.dxf) · [calculation](data/cad_runs/cad-net-03/plain/calculation.json) · [memo](data/cad_runs/cad-net-03/plain/memo.md) · Verified [DXF](data/cad_runs/cad-net-03/verified/drawing.dxf) · [calculation](data/cad_runs/cad-net-03/verified/calculation.json) · [memo](data/cad_runs/cad-net-03/verified/memo.md)
+
+**Worked network case, `cad-net-01`.** The original reference was `A0-B0-B1-C1-C2-C3-D3-E3-E2/A2-A1-B1-C1-C0-D0-E0`. After the change order the reference is `A0-B0-C0-D0-D1-E1-E2/A2-B2-C2-C1-C0-D0-D1-E1`, with total length 50, total bends 7, first effort 136, second effort 225, shared edges 3, installed cost 619. The plain review submitted `A0-B0-B1-C1-C2-D2-E2/A2-B2-C2-D2-D1-E1` and the verification review submitted `A0-B0-C0-D0-D1-E1-E2/A2-B2-C2-C1-C0-D0-D1-E1`. The plain review missed `drawing.option`, `calculation.option`, `memo.option`, `calculation.metrics`, `memo.metrics`, `drawing.routes`.
+
+On the cooling board, the plain submission reported 639 credits, and the reference and verified design report 619. Its shorter reported total length did not yield the cheapest combined installation. On the landscape board, both revised DXFs matched the reference. Plain review reported four bends in both files, where the actual geometry has three. The verified calculation and memo report three. The sensor-board plain route also differed from the reference, with 741 reported credits against 706 for the verified design.
+
+### How this compares with Kaggle PLE
+
+The native DXF and separate calculation and memo bring the exercise closer to PLE's multi-artifact work. PLE's public catalogue includes applying professional drawing markups across two bid packages and routing building services in a clash-free IFC model. Here the geometry is editable 2D centreline work in a deliberately small exercise with supplied design equations. The model receives the contents of the files and returns new geometry through a schema. The experiment covers geometry, numerical checks, and revision consistency in a controlled setting. It leaves CAD-tool interaction, 3D coordination, and professional code interpretation for a different test. All cases and outputs here are original. [PLE public task catalogue](https://ple-bench.com/tasks) · [PLE evaluation guide](https://ple-bench.com/competition/guide)
+
+## 8. What remains uncertain
 
 The development benchmark reached a ceiling on all engineering decisions after accounting for one format failure. The challenge uses a small set with supplied formulas and a precisely specified release register. Its evidence checker knows these domain rules in advance, and the inventory, recomputation, and eligibility check arrive together. Any observed gain would apply to that bundle. We have only one run per condition and case.
 
 The two kinds of challenge draft serve different purposes. Natural drafts reflect errors made by this model on these prompts. Seeded drafts measure recovery from specific faults we designed. They do not estimate how often those faults occur in practice. We report both so an easy natural set cannot hide a failure to repair, and injected errors cannot inflate an estimate of everyday improvement.
 
-The mid-job test writes separate calculation and memo JSON files from one structured reply. The visible engineering drawings are derived views. Engineering drawing creation, external standards, and independent edits across native CAD, workbook, and word-processing files remain open. Evidence from these fictional exercises does not qualify a design for real engineering use. The [protocol](data/PROTOCOL.md) records when comparisons and failure injections were set, what was collected, and the tracing outage.
+The mid-job test writes separate calculation and memo JSON files from one structured reply. The visible engineering drawings are derived views. The CAD study adds native DXF output. External standards, 3D coordination, and editing models directly in a CAD application remain open. Evidence from these fictional exercises does not qualify a design for real engineering use. The [protocol](data/PROTOCOL.md) records when comparisons and failure injections were set, what was collected, and the tracing outage.
 
-## 8. Reproduce the work
+## 9. Reproduce the work
 
-In the notebook directory, with Python, Jupyter, requests, jsonschema, and matplotlib installed, replay the saved results:
+In the notebook directory, with Python, Jupyter, requests, jsonschema, ezdxf, and matplotlib installed, replay the saved results:
 
 ~~~powershell
 python harness.py --stage development
 python harness.py --stage challenge
 python revision.py
 python revision.py --pack assemblies
+python cad.py
+python cad.py --pack network
 jupyter nbconvert --to notebook --execute --inplace 54_engineering_harness.ipynb
 ~~~
 
-The notebook embeds the runtime and uses only its own data directory. Running the stages without `--live` makes no model calls. The original one-case compound wiring check is in the [pilot cache results](data/pilot_results.json). The [development](data/development_results.json) and [challenge](data/challenge_results.json) files record case IDs, raw cache keys, outputs, and grade diagnostics. The [generator](challenge_fixtures.py) reconstructs the challenge packet and key JSON. The [protocol](data/PROTOCOL.md) documents timing, model settings, and limits. The original CLI replies are retained in the cache.
+The CAD replay uses ezdxf 1.4.5. The notebook embeds the runtime and uses only its own data directory. Running the stages without `--live` makes no model calls. The original one-case compound wiring check is in the [pilot cache results](data/pilot_results.json). The [development](data/development_results.json) and [challenge](data/challenge_results.json) files record case IDs, raw cache keys, outputs, and grade diagnostics. The [generator](challenge_fixtures.py) reconstructs the challenge packet and key JSON. The [protocol](data/PROTOCOL.md) documents timing, model settings, and limits. The original CLI replies are retained in the cache.
 
 The earlier comparison contains 106 distinct Claude CLI requests, including the initial wiring pilot, totaling 877.3 seconds summed over requests. Independent cases ran concurrently. The requests used a subscription and incremental dollar spend is unavailable. Offline replay added zero spend. The revision comparison adds 36 distinct CLI invocations totaling 1077.6 summed CLI seconds. To regenerate a selected drawing, run the renderer from this folder.
 
@@ -269,7 +346,9 @@ python release_renderer.py fixture-01 data/revision_runs/fixture-01/verified fig
 
 The [component verdicts](data/revision_results.json) and [assembly verdicts](data/assembly_results.json) link to the saved run directories and exact request caches.
 
-## 9. Future work and further reading
+The two scored CAD packs used 27 CLI invocations and 878.0 cumulative CLI seconds. The subscription CLI does not establish incremental spend. The protocol documents an excluded wiring trial and its unit correction. [Prescribed-layout results](data/cad_results.json) · [Network-routing results](data/cad_network_results.json)
+
+## 10. Future work and further reading
 
 ### Future work
 
