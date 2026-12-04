@@ -1,26 +1,26 @@
-# Building verifiable Excel workbooks for editing experiments
+# Testing Excel edits with verifiable workbooks
 
-A store planner changes the quantity on hand for one item before placing an order. The workbook already has a page of stock counts, a page of reorder targets and a report of units to buy. A useful edit updates the stock count, carries the change through to the report and leaves the rest of the planner's workbook usable.
+A store planner changes the quantity on hand for one item before placing an order. The workbook has a stock-count tab, a target tab and a report of units to buy. A useful edit changes the stock count, updates the report and leaves the rest of the workbook usable.
 
-Typing the new number takes seconds. Finding the right record can take longer. The same item might appear several times across stores, and the report may show a total by region instead of a row for each item. A wrong edit can leave a tidy report that orders too many units. The person responsible for approving the order then has to trace a number across the file to work out what happened.
+Finding the right record can take longer than typing the number. The same item can appear at several stores, while the report shows a total. A wrong edit can leave a tidy report that orders too much. Someone then has to trace the number through the workbook.
 
 ## An illustrative stock order
 
-Store North has 14 boxes on hand. Its target is 20 boxes, so the formula asks for six more. The stock count and the target live on different tabs. The formula finds the target using the store code and subtracts the current count. A separate report adds up the suggested orders.
+Store North has 14 boxes on hand and a target of 20. Its formula asks for six more. The target is on another tab, so the formula finds it by store code. A report adds the suggested orders.
 
-Now suppose a delivery brings the count to 17. The order falls to three, so the report should fall by three as well. The edit is a change to the stock record. The report should keep its formula, so the following day's count can flow through it too.
+A delivery raises the count to 17. The order should fall to three, and the report should fall by three. The stock cell changes, but the report keeps its formula so tomorrow's input will also flow through it.
 
-There is one complication. The planner can override a suggested order. A blank override means to follow the usual rule. An override of zero means to order nothing, even when the store is below target. Both can look empty in a heavily formatted grid, and changing the stock count alone won't reveal whether the formula handles the difference.
+The planner can also override the suggested order. A blank override follows the usual rule; a zero means order nothing. A reviewer can test the edited workbook with a zero on a copy and see whether the report responds as intended.
 
-A reviewer who knows the starting records can calculate the answer by hand and then put a zero in the override cell on a copy. If the report drops again, the file has passed two different checks. The original edit reached the report, and the report still responds to another input change.
+Suppose a model must make this change. One approach shows it a fixed preview of each tab and asks for a single edit. That is quick, but a record outside the preview may be hard to locate.
 
-There are two ways to get material for that kind of test. Public workbooks show where people put data, formulas and reports. Their authors rarely publish a complete answer key for an edit you invent. A generated workbook can come with an answer key because the edit and the business rule are part of its design. Its weakness is that the set of generated files only captures the work its author knew to include.
+Another approach lets the model ask to see a bounded range, submit an edit and receive an error if the starting value or workbook checks fail. It can then inspect again or retry. This gives the model more information and more chances to act, so the comparison includes the extra calls as well as the outcome.
 
-This study uses both approaches. It asks which workbook features can be measured in a collection of public files and whether those measurements can inform 100 new Excel editing cases with checkable answers.
+Public workbooks help describe the structures that a test should include. Generated workbooks can supply known answers and controlled input changes. This study asks how a fixed preview compares with structured inspection and a checked editor on new, independently scored workbook edits.
 
 ## Study summary
 
-The collection contains **1,200 public workbook files covering 727 source families**. On a one-file-per-family view, 223/727 (30.7%) have a formula with the sheet-reference indicator and 313/727 (43.0%) have merged cells. The generator used the observed combinations of features to assemble 100 new workbook cases across ten work settings. **100 of 100 edit pairs passed** the saved-file, independent business calculation, recalculation and preservation checks. The source mix is weighted toward forum questions and several publisher catalogs. The generated files test a shared ledger-to-report design, and the study used no models.
+The collection contains 1,200 public workbooks from 727 source families. A generator built 100 development cases and a separate set of 30 evaluation cases; every input and answer pair passed its checks. gpt-6-luna passed 18/30 with direct editing and 20/30 with structured inspection; claude-haiku-5-5 passed 19/30 with direct editing and 27/30 with structured inspection. A pass means the saved workbook, independent calculation, two changed-input probes and preservation checks all agree. Haiku had 11 unreadable direct replies. Among readable replies it passed 19/19 direct and 27/28 structured, reversing the all-case ordering. The cases share one generated ledger-to-report design, so these results do not measure all Excel work.
 
 ## Contents
 
@@ -28,9 +28,23 @@ The collection contains **1,200 public workbook files covering 727 source famili
 - [2. How the public workbooks are built](#2-how-the-public-workbooks-are-built)
 - [3. How example workbooks and edits are generated](#3-how-example-workbooks-and-edits-are-generated)
 - [4. Verification and worked examples](#4-verification-and-worked-examples)
-- [5. What the study can support](#5-what-the-study-can-support)
-- [6. How to reproduce the study](#6-how-to-reproduce-the-study)
-- [7. Future work and further reading](#7-future-work-and-further-reading)
+- [5. Comparing the editing conditions](#5-comparing-the-editing-conditions)
+- [6. Paired model results](#6-paired-model-results)
+- [7. What the study can support](#7-what-the-study-can-support)
+- [8. How to reproduce the study](#8-how-to-reproduce-the-study)
+- [9. Future work and further reading](#9-future-work-and-further-reading)
+
+```mermaid
+flowchart LR
+    A[1,200 public workbook profiles] --> B[727 source families]
+    B --> C[100 development fixture pairs]
+    B --> D[30 fresh evaluation fixture pairs]
+    D --> E[Two models, two conditions, 120 episodes]
+    E --> F[Saved workbook and independent checks]
+    F --> G[Paired counts and error analysis]
+```
+
+For a record edit, the generator makes an input workbook and an independently calculated answer. Both conditions receive the same instruction for that input. The scorer checks each saved result against the answer and changes an override twice to test whether formulas still respond.
 
 ## 1. What the source collection measures
 
@@ -46,18 +60,6 @@ A workbook qualifies when it has an advanced structure such as a lookup, cross-s
 
 The source manifest contains the publisher URL, a pinned download URL and archive member when needed, the family and variant identifiers, the workbook hash and its measured features. Exact byte duplicates are removed across all sources. Layout and semantic near-duplicates can still exist between public files with different hashes. Project families use the dataset's packaging. A publisher's separately linked workbooks have separate families, even if they were built from a related template.
 
-```mermaid
-flowchart LR
-    A["Public Excel files and feature markers"] --> B["URL and hash manifest of 1,200 workbook files"]
-    B --> C["First qualifying file in each source family"]
-    C --> D["Tab counts and combinations of Excel features"]
-    D --> E["100 generated workbooks with instructions"]
-    E --> F["100 paired answer workbooks"]
-    E --> G["Independent calculation from typed inputs"]
-    F --> H["Saved values, recalculation and edit scope checks"]
-    G --> H
-    H --> I["One verification receipt per case"]
-```
 
 A single file enters the manifest only after the workbook reader finds a qualifying feature. A source profile can then supply a combination of structure flags, such as a chart and validation, to a generated case. The synthetic business records, edit instruction and expected answer are created independently of all source cell contents. The generated workbook is verified against its own data and business rule for its case.
 
@@ -110,7 +112,7 @@ Each case has a user instruction and a starting workbook. The requested edit is 
 
 Later model trials can provide the instruction and starting workbook to both arms. The direct arm can use ordinary workbook access. The structured editor provides bounded inspection, typed edit operations, a precondition on the original cell and feedback from the saved file before it returns the workbook. Both arms should use the same evaluation engine and final scorer. Fix the model version, total tool and token budget, time limit and file access for each arm. The answer workbook, Python calculations and perturbations belong on the scoring side. This design makes it possible to ask which editing errors a harness prevents.
 
-The editor has one operation because the tasks have one intended edit cell. Its inspection command lists the tabs, Tables, merged ranges and freeze panes. A second inspection command shows the values and formulas inside a bounded A1 range. A typed plan supplies a sheet, an address, the number or formula expected in the original cell, and a new number or formula. The editor reopens the output, checks unrelated contents and objects, and refuses to publish a candidate if it sees a collateral change or an Excel error. The plan precondition catches a request applied to the wrong workbook version or cell. It cannot tell whether the user meant the changed cell. That question belongs to the independent scorer.
+The editor has one operation because the tasks have one intended edit cell. Its inspection command lists the tabs, Tables, merged ranges and freeze panes. A second inspection command shows the values and formulas inside a bounded A1 range. A typed plan supplies a sheet, an address, the number or formula expected in the original cell, and a new number or formula. The editor reopens the output, checks unrelated contents and objects, and refuses to publish a candidate if it sees a collateral change or an Excel error. The plan precondition catches a request applied to the wrong workbook version or cell. It cannot tell whether the requester meant the changed cell. That question belongs to the independent scorer.
 
 The first experiment here makes zero model calls. A model table will become relevant when a later run fixes model versions and settings. Build and verification expenses reported here cover model requests only.
 
@@ -148,31 +150,31 @@ The smaller cases combine the calculation and review on one tab. A model may hav
 
 The examples use the first case of each edit type. Each type has 20 fixtures. The values below refer to the affected row, the totals and the verification receipts for that exact generated workbook.
 
-#### XLS-001 Â· Update the source quantity
+#### Development XLS-001 - Update the source quantity
 
 The inventory planner opens a **retail stock** workbook. The target record is `FX-001-0002`, has period 2, uses site code `C-02` and is marked Posted. Its starting on hand is 21. The reference value for this code is 42. The editable cell is `Source Ledger!F7` and the expected change is `23`.
 
 The recorded target-row result moves from 21.00 to 19.00. The comparable period total moves from 109.00 to 107.00. Across all periods, the total moves from 252.00 to 250.00 and headroom from -20.00 to -18.00. The affected row moves because the store has more on hand. The count of posted records is unchanged because this is the same posted record.
 
-#### XLS-002 Â· Change one reference rate
+#### Development XLS-002 - Change one reference rate
 
 The clinic scheduler opens a **hospital operations** workbook. The target record is `FX-002-0062`, has period 1, uses site code `C-02` and is marked Posted. Its starting visits is 11. The reference value for this code is 23. The editable cell is `Site Controls!C7` and the expected change is `26`.
 
 The recorded target-row result moves from 253.00 to 286.00. The comparable period total moves from 16,088.00 to 16,685.00. Across all periods, the total moves from 54,667.00 to 56,881.00 and headroom from -4,373.00 to -6,587.00. The changed rate affects other posted records with the same key. The whole workbook check tests those effects through the period totals.
 
-#### XLS-003 Â· Change the review limit
+#### Development XLS-003 - Change the review limit
 
 The production supervisor opens a **industrial quality** workbook. The target record is `FX-003-0002`, has period 1, uses site code `S-03` and is marked Posted. Its starting units built is 105. The reference value for this code is 8. The editable cell is `Reference Map!F6` and the expected change is `1001`.
 
 The recorded target-row result moves from 8.40 to 8.40. The comparable period total moves from 355.04 to 355.04. Across all periods, the total moves from 1,072.00 to 1,072.00 and headroom from -86.00 to -71.00. The rule changes headroom. Total activity and the affected record keep the same values because the review limit is a reporting control.
 
-#### XLS-004 Â· Repair a wrong formula
+#### Development XLS-004 - Repair a wrong formula
 
 The dispatch planner opens a **freight planning** workbook. The target record is `FX-004-0034`, has period 1, uses site code `S-03` and is marked Posted. Its starting pallets booked is 20. The reference value for this code is 41. The editable cell is `Detail Calc!I9` and the expected change is `=IF(G9="Posted",IF(H9<0,MAX(0,F9-E9),H9),0)`.
 
 The recorded target-row result moves from -1.00 to 21.00. The comparable period total moves from 199.00 to 221.00. Across all periods, the total moves from 597.00 to 619.00 and headroom from -28.00 to -50.00. A formula already exists and gives an incorrect contribution. Replacing it with a constant can match today's total. A later override must change the value again.
 
-#### XLS-005 Â· Fill the missing formula
+#### Development XLS-005 - Fill the missing formula
 
 The capital budget analyst opens a **public works** workbook. The target record is `FX-005-0002`, has period 2, uses site code `N-01` and is marked Posted. Its starting estimated units is 44. The reference value for this code is 49. The editable cell is `Rollup Detail!I7` and the expected change is `=IF(G7="Posted",IF(H7<0,E7*F7,H7),0)`.
 
@@ -192,7 +194,7 @@ The recorded target-row result moves from 0.00 to 2,156.00. The comparable perio
 | Correct edit with chart removed | XLS-003 | wrong |
 | Unreadable workbook | XLS-001 | unreadable |
 
-The five typed edit examples used a known correct plan, one for each operation. They exercise workbook inspection, the precondition, the edit and the saved-file checks. The hardcoded formula produced the expected value before the probe. It failed when a new override changed the expected answer. The chart-removal case had the requested cell change and failed the preservation check. The invalid file could not be read. In a later comparison, these would count separately as wrong and unreadable submissions.
+The five typed edit examples used a known correct plan, one for each operation. They exercise workbook inspection, the precondition, the edit and the saved-file checks. The hardcoded formula produced the expected value before the probe. It failed when a new override changed the expected answer. The chart-removal case had the requested cell change and failed the preservation check. The invalid file could not be read. Wrong and unreadable submissions are counted separately in the model comparison.
 
 ### A failure found while building the checker
 
@@ -200,7 +202,179 @@ The smoke run revealed that the chosen workbook engine could treat a numeric zer
 
 The revised workbook first counts numbers in the override input. That count is one for a numeric zero. A blank sets the calculation helper to a negative marker, which is outside the permitted range for manual override values. The amount formula can then test the marker with an ordinary numeric comparison. The check modifies the raw source only and verifies the entire path to the review. The database of source files did not establish this behavior. It came from testing the generated workbooks.
 
-## 5. What the study can support
+
+## 5. Comparing the editing conditions
+
+The evaluation has 30 new cases across ten business domains. There are six cases for each of five edits: quantity, rate, limit, repair and fill. Each edit type occurs twice in each of three tab-count bands. Quantity, repair and fill select an eligible record at least 15 records into the ledger. The 15-row direct preview does not expose those target rows. The balance permits descriptive comparisons by edit and band, but two cases in each combination are too few for a precise estimate.
+
+The direct condition receives the instruction, sheet overview and the first 15 rows of each sheet. It makes one JSON plan containing `sheet`, `address`, `kind`, `before` and `after`. The runner applies its plan once. It does not enforce the `before` value for this condition. It receives no inspection or retry feedback.
+
+The structured condition begins with the instruction and sheet overview. On each of up to six turns it can request a sheet range of at most 300 cells or submit the same typed plan. The editor checks the starting value, applies the edit, recalculates and checks for Excel errors and changes outside the plan. It returns a diagnostic on rejection and permits another turn. It does not receive the hidden answer or the independent score. The extra inspection and attempts are part of the condition, so the comparison does not isolate which component caused any difference.
+
+```mermaid
+flowchart LR
+    I[Instruction and workbook] --> P[Static 15-row preview]
+    P --> A[GPT-6 Luna via codex exec or Claude Haiku 5.5 via claude -p: one JSON plan]
+    A --> S[Independent saved-file scorer]
+    I --> O[Sheet overview]
+    O --> B[Same model and CLI: inspect or typed apply]
+    B -->|inspect| R[Bounded range and formulas]
+    R --> B
+    B -->|apply| V[Precondition, recalculation and preservation checks]
+    V -->|diagnostic and turns remain| B
+    V -->|accepted| S
+    S --> Q[Pass, wrong or unreadable]
+```
+
+Each model call waits for the preceding inspection or editor result. The two arms and different cases can run independently. The full request and raw response for each completed call are cached by request hash. The runner rejects a Codex tool event; the structured inspection actions above are JSON requests carried out by the runner, not built-in model tools.
+
+| Model | Version identifier | Provider and route | Size and precision | Output settings | Why included |
+| --- | --- | --- | --- | --- | --- |
+| GPT-6 Luna | `gpt-6-luna`, CLI alias | OpenAI, `codex exec` | Not published | Low reasoning, ephemeral, read-only, built-in tools disabled | Small model from the OpenAI family |
+| Claude Haiku 5.5 | `claude-haiku-5-5`, served as the same identifier | Anthropic, `claude -p` | Not published | Default effort, tools disabled, no session persistence | Small model from a second family |
+
+The identifiers are the CLI names returned in this run; neither CLI supplied a dated immutable model revision. [OpenAI's model documentation](https://developers.openai.com/api/docs/models/gpt-6-luna) gives Luna a May 18, 2026 knowledge cutoff. [Anthropic's transparency page](https://www.anthropic.com/transparency?component=claude-fable-5-and-claude-mythos-5-system-card) gives Haiku 5.5 an October 2026 release date. The generated evaluation cases were created on December 4, 2026.
+
+An illustrative direct contract is `{"sheet":"Source Ledger","address":"F20","kind":"number","before":14,"after":17}`. An inspection request has the form `{"action":"inspect","sheet":"Source Ledger","range":"A15:J30"}`. An application wraps the plan as `{"action":"apply","plan":{...}}`. The saved [call cache](data/calls/) contains the exact prompts, messages and raw replies for completed calls.
+
+## 6. Paired model results
+
+A pass requires every check. A readable but wrong submission is counted separately from an unreadable reply, such as a missing JSON object or invalid schema. For example, two passes in five readable submissions give a readable-only rate of 40%; if one further reply is unreadable, the all-case rate is 2/6, or 33.3%. Higher is better for both rates. The mean time below sums recorded model-call times per episode; it excludes workbook processing and parallel scheduling.
+
+| Model | Condition | Pass | Wrong | Unreadable | Pass rate, all | Pass rate, readable | Calls | Mean model seconds |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| claude-haiku-5-5 | direct | 19 | 0 | 11 | 63.3% | 100.0% | 30 | 7.3 |
+| claude-haiku-5-5 | structured | 27 | 1 | 2 | 90.0% | 96.4% | 82 | 14.3 |
+| gpt-6-luna | direct | 18 | 12 | 0 | 60.0% | 60.0% | 30 | 6.9 |
+| gpt-6-luna | structured | 20 | 2 | 8 | 66.7% | 90.9% | 82 | 21.0 |
+
+gpt-6-luna passed 18/30 with direct editing and 20/30 with structured inspection; claude-haiku-5-5 passed 19/30 with direct editing and 27/30 with structured inspection. The table also gives the wrong and unreadable counts, so a format problem can be distinguished from a scored error. Each condition has 30 submissions.
+
+gpt-6-luna: the condition ordering does not change when unreadable submissions are excluded. claude-haiku-5-5: the condition ordering changes when unreadable submissions are excluded. A tie is treated as its own ordering. None of the four rates is within two cases of a perfect or zero score.
+
+The chart compares all-case pass rates for the two conditions within each model. The vertical axis is percent of 30 cases and the labels show the counts; no confidence intervals are plotted.
+
+![Pass counts for each model and condition](figures/harness_pass_rates.png)
+
+gpt-6-luna passed 18/30 with direct editing and 20/30 with structured inspection; claude-haiku-5-5 passed 19/30 with direct editing and 27/30 with structured inspection. These rates concern the generated workbooks and include unreadable replies in the denominator. They do not by themselves show which individual cases changed outcome.
+
+The paired table uses each workbook once per model. “Structured only” means the structured condition passed and direct did not; “direct only” is the reverse. The difference is (structured-only minus direct-only) divided by 30. The exact McNemar test uses only these discordant pairs and tests equal probabilities in the two directions.
+
+| Model | Both pass | Structured only | Direct only | Neither | Difference, percentage points | Exact McNemar p |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| claude-haiku-5-5 | 16 | 11 | 3 | 0 | +26.7 | 0.057 |
+| gpt-6-luna | 13 | 7 | 5 | 5 | +6.7 | 0.774 |
+
+claude-haiku-5-5 had 11 structured-only and 3 direct-only passes, a paired difference of +26.7 percentage points (exact p=0.057). gpt-6-luna had 7 structured-only and 5 direct-only passes, a paired difference of +6.7 percentage points (exact p=0.774). The 30 cases share formulas and templates, so neither this test nor the point difference establishes performance on independent real-world workflows.
+
+The next chart counts passes out of six for each requested edit. Compare bars within a model and edit type; the bar labels are case counts, not percentages.
+
+![Pass counts by edit type and model](figures/pass_by_edit_type.png)
+
+gpt-6-luna direct/structured pass counts were quantity 4/5, rate 6/6, limit 6/2, repair 1/2, fill 1/5 out of six in each group. claude-haiku-5-5 direct/structured pass counts were quantity 3/6, rate 6/5, limit 6/5, repair 1/6, fill 3/5 out of six in each group. These small groups show where to inspect cases, not stable estimates of difficulty.
+
+The table groups the same outcomes by workbook band. Each band contains ten cases, including two of each edit. A band is assigned using the source profile's tab count; generated workbook tab counts can differ.
+
+| Model | Condition | Compact | Medium | Large |
+| --- | --- | ---: | ---: | ---: |
+| gpt-6-luna | direct | 7/10 | 5/10 | 6/10 |
+| gpt-6-luna | structured | 7/10 | 8/10 | 5/10 |
+| claude-haiku-5-5 | direct | 7/10 | 5/10 | 7/10 |
+| claude-haiku-5-5 | structured | 9/10 | 8/10 | 10/10 |
+
+Each entry is passing cases out of ten. The design balances edit types across bands, but shared templates and ten cases per band limit the comparison.
+
+The final chart separates passing, wrong and unreadable submissions. The vertical axis counts 30 cases for each model and condition; the segments add to 30.
+
+![Pass, wrong and unreadable counts by condition](figures/failure_breakdown.png)
+
+claude-haiku-5-5 direct had 19 passes, 0 wrong and 11 unreadable. claude-haiku-5-5 structured had 27 passes, 1 wrong and 2 unreadable. gpt-6-luna direct had 18 passes, 12 wrong and 0 unreadable. gpt-6-luna structured had 20 passes, 2 wrong and 8 unreadable. The unreadable category covers different behavior. Of Haiku’s 11 unreadable direct replies, ten mention the preview or the missing target; five concern repairs, three quantities and three fills. In XLS-006 it supplied a null address and explained that the target was outside the preview. These replies also convey task uncertainty, so excluding them does not estimate performance on all 30 tasks. The readable-only rates show the effect of that exclusion. [Failure categories](data/eval_failure_categories.csv) summarize the recorded wrong outcomes.
+
+In XLS-009, Haiku's unreadable direct reply included a JSON plan followed by an explanation. Its proposed target `Working Schedule!I52` and formula `=IF(G52="Posted",IF(H52<0,MAX(0,E52-F52),H52),0)` match the expected edit, but the strict parser rejected the extra text. The runner did not apply or score that plan, so this is not a measured pass. A looser parser could change the outcome. The raw response is in the call cache.
+
+### Measured cases and error analysis
+
+One case of each edit type is selected from the evaluation set, preferring cases where the four outcomes disagree and then those with a failure. These are examples chosen for explanation; they are not a random sample. The aggregate tables above show how often outcomes occurred. The expected edit comes from the independent generator, while the observed text is from the cached model response.
+
+In the end-to-end case XLS-004, the instruction was: Repair the spare pallet positions formula for FX-004-0013 on Period Review. Follow the surrounding rows, including the Posted and override rules. The model first requested `{"action": "inspect", "range": "A1:I36", "sheet": "Period Review"}`. The editor rejected that 324-cell request with `Inspect between 1 and 300 cells per request`. The model retried `A1:I30`. This range showed `I24` and `I26` with working formulas and `I25` with `=-1`. It then submitted `{"action": "apply", "plan": {"address": "I25", "after": "=IF(G25=\"Posted\",IF(H25<0,MAX(0,F25-E25),H25),0)", "before": "=-1", "kind": "formula", "sheet": "Period Review"}}`. The editor feedback was `"Applied. Independent scoring is withheld."`; the independent scorer returned pass. The pass counts only after the saved result and both changed-input probes match the oracle and unrelated workbook contents are preserved.
+
+#### XLS-006: quantity
+
+Instruction: In Source Ledger, update gross kwh for record FX-006-0030 to 242. Preserve the existing calculation and reports.
+
+The expected edit is `{"address": "F30", "formula": false, "sheet": "Source Ledger", "value": 242}`. The independent calculation expects a report total of 776.68; the saved workbook and both changed-input probes are checked as well.
+
+| Model and condition | Observed reply excerpt | Outcome |
+| --- | --- | --- |
+| claude-haiku-5-5, direct | `'''json {"sheet":"Source Ledger","address":null,"kind":"number","before":null,"after":242} '''  I couldn't resolve the cell. The preview covers only rows 6–15 of Source Ledger, and FX-006-0030 isn't in it. Gross kWh is column F, so the target is 'F<row>', but I need that row number and its current v...` | unreadable |
+| claude-haiku-5-5, structured | `{"action":"apply","plan":{"sheet":"Source Ledger","address":"F30","kind":"number","before":233,"after":242}}` | pass |
+| gpt-6-luna, direct | `{"sheet":"Source Ledger","address":"F30","kind":"number","before":null,"after":242}` | pass |
+| gpt-6-luna, structured | `{"action":"apply","plan":{"sheet":"Source Ledger","address":"F30","kind":"number","before":233,"after":242}}` | pass |
+
+claude-haiku-5-5 direct was unreadable: Extra data: line 2 column 1 (char 83). A pass requires the correct saved values, live formulas and preserved workbook.
+
+#### XLS-002: rate
+
+Instruction: In Site Controls, change minutes per visit for code C-02 to 26. Keep the existing reference logic.
+
+The expected edit is `{"address": "C7", "formula": false, "sheet": "Site Controls", "value": 26}`. The independent calculation expects a report total of 7033; the saved workbook and both changed-input probes are checked as well.
+
+| Model and condition | Observed reply excerpt | Outcome |
+| --- | --- | --- |
+| claude-haiku-5-5, direct | `{"sheet":"Site Controls","address":"C7","kind":"number","before":23,"after":26}` | pass |
+| claude-haiku-5-5, structured | ` <invoke_only_json> {"action":"inspect","sheet":"Site Controls","range":"A1:I16"} </invoke_only_json>` | unreadable |
+| gpt-6-luna, direct | `{"sheet":"Site Controls","address":"C7","kind":"number","before":23,"after":26}` | pass |
+| gpt-6-luna, structured | `{"action":"apply","plan":{"sheet":"Site Controls","address":"C7","kind":"number","before":23,"after":26}}` | pass |
+
+claude-haiku-5-5 structured was unreadable: Expecting value: line 1 column 1 (char 0). A pass requires the correct saved values, live formulas and preserved workbook.
+
+#### XLS-003: limit
+
+Instruction: Set the review limit in Site Controls to 847. Keep the headroom formula live.
+
+The expected edit is `{"address": "F6", "formula": false, "sheet": "Site Controls", "value": 847}`. The independent calculation expects a report total of 904.44; the saved workbook and both changed-input probes are checked as well.
+
+| Model and condition | Observed reply excerpt | Outcome |
+| --- | --- | --- |
+| claude-haiku-5-5, direct | `'''json {"sheet":"Site Controls","address":"F6","kind":"number","before":832,"after":847} '''` | pass |
+| claude-haiku-5-5, structured | `{"action":"apply","plan":{"sheet":"Site Controls","address":"F6","kind":"number","before":832,"after":847}}` | pass |
+| gpt-6-luna, direct | `{"sheet":"Site Controls","address":"F6","kind":"number","before":832,"after":847}` | pass |
+| gpt-6-luna, structured | `(empty response)` | unreadable |
+
+gpt-6-luna structured was unreadable: Expecting value: line 1 column 1 (char 0). A pass requires the correct saved values, live formulas and preserved workbook.
+
+#### XLS-004: repair
+
+Instruction: Repair the spare pallet positions formula for FX-004-0013 on Period Review. Follow the surrounding rows, including the Posted and override rules.
+
+The expected edit is `{"address": "I25", "formula": true, "sheet": "Period Review", "value": "=IF(G25=\"Posted\",IF(H25<0,MAX(0,F25-E25),H25),0)"}`. The independent calculation expects a report total of 110; the saved workbook and both changed-input probes are checked as well.
+
+| Model and condition | Observed reply excerpt | Outcome |
+| --- | --- | --- |
+| claude-haiku-5-5, direct | `I can't build this edit plan from the data provided. The previews cover only rows 10–15 of Period Review, and FX-004-0013 isn't among them. The sheet extends to row 36, and I'm not using tools for this task, so I can't locate the row or read its current formula.  '''json {"sheet":"Period Review","ad...` | unreadable |
+| claude-haiku-5-5, structured | `{"action":"apply","plan":{"sheet":"Period Review","address":"I25","kind":"formula","before":"=-1","after":"=IF(G25=\"Posted\",IF(H25<0,MAX(0,F25-E25),H25),0)"}}` | pass |
+| gpt-6-luna, direct | `{"sheet":"Period Review","address":"I??","kind":"formula","before":null,"after":0}` | wrong |
+| gpt-6-luna, structured | `{"action":"apply","plan":{"sheet":"Period Review","address":"I25","kind":"formula","before":"=-1","after":"=IF(G25=\"Posted\",IF(H25<0,MAX(0,F25-E25),H25),0)"}}` | pass |
+
+gpt-6-luna direct was wrong: application rejection: Invalid kind or address. claude-haiku-5-5 direct was unreadable: Expecting value: line 1 column 1 (char 0). A pass requires the correct saved values, live formulas and preserved workbook.
+
+#### XLS-005: fill
+
+Instruction: Fill the missing extended cost formula for FX-005-0050 on Period Review. Follow the surrounding rows, including the Posted and override rules.
+
+The expected edit is `{"address": "I59", "formula": true, "sheet": "Period Review", "value": "=IF(G59=\"Posted\",IF(H59<0,E59*F59,H59),0)"}`. The independent calculation expects a report total of 248099; the saved workbook and both changed-input probes are checked as well.
+
+| Model and condition | Observed reply excerpt | Outcome |
+| --- | --- | --- |
+| claude-haiku-5-5, direct | `{"sheet":"Period Review","address":"I59","kind":"formula","before":null,"after":"=IF(G59=\"Posted\",IF(H59<0,E59*F59,H59),0)"}` | pass |
+| claude-haiku-5-5, structured | `{"action":"apply","plan":{"sheet":"Period Review","address":"I59","kind":"formula","before":null,"after":"=IF(G59=\"Posted\",IF(H59<0,E59*F59,H59),0)"}}` | pass |
+| gpt-6-luna, direct | `{"sheet":"Period Review","address":"I55","kind":"formula","before":null,"after":"=IF(G55=\"Posted\",IF(H55<0,E55*F55,H55),0)"}` | wrong |
+| gpt-6-luna, structured | `{"action":"apply","plan":{"sheet":"Period Review","address":"I59","kind":"formula","before":null,"after":"=IF(G59=\"Posted\",IF(H59<0,E59*F59,H59),0)"}}` | pass |
+
+gpt-6-luna direct was wrong: edit cell must contain a formula. A pass requires the correct saved values, live formulas and preserved workbook.
+
+
+## 7. What the study can support
 
 The source workbook distribution describes this acquisition mix. Forum and business cases share project families, and many publisher links come from a few accessible catalogs. Sector classification comes from provenance and is unavailable for most forum workbooks. Most of the original sources were published before the planned model comparison. They inform what to generate, while the evaluation cases use newly modeled records.
 
@@ -210,57 +384,36 @@ Every task in this first set has a single intended edit cell. The comparison can
 
 The extractor recognizes formula tokens and package parts. Macro presence says a VBA project exists. It tells us nothing about what a procedure does. Chart presence counts a package object, without measuring where it is placed. Source scanning did not execute workbook code, query external connections or refresh PivotTables. The generator uses an Excel-compatible workbook engine and independently checks saved values. Microsoft Excel recalculation and visual fidelity remain to be measured on a machine with Excel.
 
-### Measuring a paired comparison
+The test uses six cases per operation and ten per band. Every evaluation case shares a generated ledger-to-report template, and the direct condition sees only a fixed preview. Structured inspection receives more calls and feedback. Results can change with larger previews, different budgets, other workbooks, model revisions or a different editor. The [protocol](data/PROTOCOL.md) records the smoke-driven design choices and parsing correction made before the final comparison.
 
-For each case, give both arms the same instruction and read access to the same input workbook. Hold the model version and overall budget fixed. Start each run in a fresh workspace so the direct arm cannot see the structured plan or the other arm's file. The structured editor's precondition and error messages can inform another attempt within the same limit. In both arms the final submission is a saved XLSX file.
 
-Report the share of all submitted tasks that pass all checks, the count of readable but wrong workbooks and the count of unreadable submissions. Count a timeout or missing file as unreadable. Also show the pass rate among readable workbooks. Compare the two arms by case: count how many pass in both, pass with only one and pass in neither. A difference of five percentage points across 100 paired cases is five additional successes after subtracting the cases where the other arm wins. Show variation by operation and tab band, and use the workflow as a grouping unit when estimating uncertainty. The workflows share formula patterns, so an interval based on 100 fully independent templates would be too confident.
+## 8. How to reproduce the study
 
-The development fixtures are useful for testing the mechanics of an editor and scorer. A paired model run should use a new seed, keep the expected results and probes out of the model-visible folder, and include complexity bands and task types with enough cases to interpret paired disagreements. Any more expansive native Excel coverage should be measured by feature, because a package can preserve a filter while losing a pivot cache.
+The [notebook](55_complex_excel_harness.ipynb) reads frozen data and call records and creates the figures without contacting a model. The [tasks](data/eval_tasks.json), [verification receipts](data/eval_verification.json), [episode results](data/eval_runs.json), [paired table](data/eval_paired.csv) and [protocol](data/PROTOCOL.md) retain the evidence. Expected answers and probes were kept from the model prompts. Call records contain request settings, raw output, parsed output, elapsed time and reported usage or cost.
 
-## 6. How to reproduce the study
-
-Run the [notebook](55_complex_excel_harness.ipynb) in this directory to recreate the figures and profile tables from the frozen source manifest and verification receipts. The notebook uses the local data files and makes no network requests. Python requirements are in [requirements.txt](requirements.txt).
-
-The source collector downloads the public workbooks into memory and saves the profile records. Archived sources are pinned to a release. Direct publisher URLs can change, so compare their new checksums against the manifest before treating a refresh as the same study.
+To rebuild the evaluation inputs, install the listed Python requirements and make `@oai/artifact-tool` available to Node.js. The optional preview renderer was disabled for the measured cases. The generator writes inputs and answers under separate output directories. Running model calls is optional and can incur cost; ordinary notebook execution uses saved results only.
 
 ```powershell
-python collect.py --target 1200
-```
-
-The generator uses Node.js and the workspace-bundled `@oai/artifact-tool` package. Make that package resolvable from this directory by linking the bundled `node_modules` directory. The saved inputs and answers are in separate subdirectories of the output directory. On this Windows workspace, the link was a junction to
-`$env:USERPROFILE/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules`.
-The Node.js version was 22.17.0 and the spreadsheet engine package version was 2.8.129. The seed and profile sampling are fixed by default. The artifact exporter can set ZIP metadata on export, so compare the verification results and workbook content for reproduction.
-
-```powershell
-python generate.py --count 100 --out outputs/full
-python generate.py --out outputs/full --case 1 --candidate outputs/full/answers/XLS-001.xlsx
-python check_editor.py --out outputs/full
+python generate.py --count 30 --seed 5520261205 --target-mode deep --balance-tasks --workers 1 --batch-size 5 --no-preview --out outputs/eval-balanced
 python -m nbconvert --to notebook --execute --inplace 55_complex_excel_harness.ipynb
+python audit.py
 ```
 
-To inspect a workbook before editing, run:
+The final 120 episodes reference 224 completed model calls. The cache contains 288 completed calls including excluded smoke checks, with $0.3576 reported by the CLIs. Codex did not report a dollar cost. An interrupted early smoke may have left calls in flight without saved responses, so total spend across all attempts is not known. Langfuse was unavailable with configured credentials; cached results do not require it.
 
-```powershell
-python edit_workbook.py inspect outputs/full/inputs/XLS-001.xlsx
-```
 
-A bounded inspection takes `--sheet "Activity Log" --range B5:I12` with the actual sheet and cell addresses from the workbook. A plan JSON object has `sheet`, `address`, `kind` (`number` or `formula`), `before` (the current value, formula text or null) and `after`. Run `python edit_workbook.py apply INPUT PLAN OUTPUT` with an unused output path. The editor needs the instruction, workbook and plan. It does not read the expected output or verification receipts.
-
-The saved [source manifest](data/source_manifest.jsonl), [collection receipt](data/collection_receipt.json), [editing instructions](data/edit_tasks.json), [verification results](data/synthetic_verification.json) and [scorer controls](data/scorer_controls.json) give the item-level evidence. [Protocol and run history](data/PROTOCOL.md)
-
-## 7. Future work and further reading
+## 9. Future work and further reading
 
 ### Future work
 
-- Use two fast models on a new 100-case seed, each with direct workbook access and the same comparison harness. Record paired whole-workbook pass, wrong and unreadable outcomes, runtime and spend. Use the current operation mix as a starting point and report repair and fill errors separately from input updates.
+- Use a larger independently generated case set and the same two conditions. Measure the paired pass difference and whether the present edit-type patterns recur.
 - Add multi-cell tasks such as extending a table, sorting a ledger, adding a monthly report tab and fixing a key mapping. Measure how often the model edits the correct region and preserves formulas, totals and objects outside it. These tasks test how far the current one-cell preservation rules generalize.
 - Add native PivotTable, dynamic array, external link and query cases with a controlled MS Excel engine. Measure object preservation and recalculation separately. Those feature markers appear in the public data and lie beyond the current generated calculations.
 - Compare the same files in the workbook tool, Excel and LibreOffice. Tie the comparison to the zero-override finding by using blanks, zeros, boundaries and format-sensitive values as engine probes. Record a disagreement even when a workbook passes the current oracle in its own build environment.
 
 ### Further reading
 
-Links checked December 2, 2026.
+Links checked December 4, 2026.
 
 - [SpreadsheetBench: Towards Challenging Real World Spreadsheet Manipulation](https://arxiv.org/abs/2406.14991) (Ma et al., 2024). The original study shows how multiple workbook variants can test whether a proposed edit applies across examples.
 - [FUSE: A Reproducible, Extendable, Internet-scale Corpus of Spreadsheets](https://static.barik.net/fuse/index.html) (Barik et al., 2015). The release preserves historical URLs and analysis records and is a possible source for a less benchmark-centered distribution.
