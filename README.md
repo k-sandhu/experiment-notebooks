@@ -47,5 +47,5 @@ Open any `.ipynb` file and run all cells. If you want to collect fresh replies f
 ## More information
 
 - Ideas for future experiments are listed under [open `notebook-proposal` issues](https://github.com/k-sandhu/experiment-notebooks/issues?q=is%3Aissue+is%3Aopen+label%3Anotebook-proposal).
-- All experiments use public or made-up data, with no private or client records. Code and text are MIT licensed (see [`LICENSE`](LICENSE)).
+- All experiments use public or made-up data, with no private or client records. Code and text are MIT licensed (see [`LICENSE`](LICENSE)); third-party data in `notebooks/*/data` keeps its own licence, recorded in each notebook's README (OpenAlex CC0, Chinook MIT, Wikimedia Commons per `images.csv`, and public documents referenced by URL).
 - Guidelines for AI coding agents working in this repository are in [`AGENTS.md`](AGENTS.md).
