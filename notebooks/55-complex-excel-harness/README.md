@@ -248,13 +248,13 @@ A pass requires every check. A readable but wrong submission is counted separate
 
 gpt-6-luna passed 18/30 with direct editing and 20/30 with structured inspection; claude-haiku-5-5 passed 19/30 with direct editing and 27/30 with structured inspection. The table also gives the wrong and unreadable counts, so a format problem can be distinguished from a scored error. Each condition has 30 submissions.
 
-gpt-6-luna: the condition ordering does not change when unreadable submissions are excluded. claude-haiku-5-5: the condition ordering changes when unreadable submissions are excluded. A tie is treated as its own ordering. None of the four rates is within two cases of a perfect or zero score.
+Excluding unreadable replies does not change the ordering for GPT-6 Luna (60.0% direct vs 90.9% structured), but it reverses the ordering for Claude Haiku 5.5 (100.0% direct on 19 readable replies vs 96.4% structured on 28 readable replies). None of the four all-case rates sits within two cases of a ceiling or floor.
 
 The chart compares all-case pass rates for the two conditions within each model. The vertical axis is percent of 30 cases and the labels show the counts; no confidence intervals are plotted.
 
 ![Pass counts for each model and condition](figures/harness_pass_rates.png)
 
-gpt-6-luna passed 18/30 with direct editing and 20/30 with structured inspection; claude-haiku-5-5 passed 19/30 with direct editing and 27/30 with structured inspection. These rates concern the generated workbooks and include unreadable replies in the denominator. They do not by themselves show which individual cases changed outcome.
+Structured inspection lifted Claude Haiku 5.5 from 63.3% to 90.0% and GPT-6 Luna from 60.0% to 66.7% on all 30 cases (with unreadable replies counted in the denominator). The bars show overall totals; the paired table below tracks how individual workbooks moved between conditions.
 
 The paired table uses each workbook once per model. “Structured only” means the structured condition passed and direct did not; “direct only” is the reverse. The difference is (structured-only minus direct-only) divided by 30. The exact McNemar test uses only these discordant pairs and tests equal probabilities in the two directions.
 
