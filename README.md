@@ -11,7 +11,7 @@ You do not need a background in AI or coding to read these. Every experiment liv
 The experiments are grouped into four collections:
 
 - [`notebooks/`](notebooks/) holds the main collection. It covers tasks like reading paper forms and PDFs, turning messy spreadsheets into reports, editing long documents, making charts and slides, writing code, planning delivery routes, forecasting numbers, and checking whether AI tools follow safety rules.
-- [`notebooks/harnesses/`](notebooks/harnesses/) studies how tools, feedback, and handoffs to helpers affect an AI model's work.
+- [`notebooks/harnesses/`](notebooks/harnesses/) holds nine experiments on how tools, feedback, software checks and handoffs to helpers affect an AI model's work. Its [overview](notebooks/harnesses/) compares the tasks and results.
 - [`notebooks/judges/`](notebooks/judges/) tests using one AI system to grade the work of another. Its [overview](notebooks/judges/) explains how AI grading works and the ways it can go wrong.
 - [`econ/`](econ/) looks at the economics of using AI on office work, such as whether checking a cheap model's answers actually saves money and whether splitting a job across several AI workers helps or hurts. See its [overview](econ/).
 

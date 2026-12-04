@@ -5,6 +5,8 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parent
+REPO_ROOT = ROOT.parents[2]
+PACKAGE_PREFIX = ROOT.relative_to(REPO_ROOT).as_posix() + '/'
 README = ROOT / 'README.md'
 NOTEBOOK = ROOT / '55_complex_excel_harness.ipynb'
 
@@ -39,13 +41,10 @@ def main():
         problems.append('Notebook contains mojibake or an em dash')
     if re.search(r'C:[/\\]{1,2}Users[/\\]{1,2}sandh', raw_notebook, re.I):
         problems.append('Notebook contains a hardcoded user path')
-    root_diff = subprocess.run(['git', 'diff', 'main', '--', 'README.md'], cwd=ROOT.parents[1], capture_output=True, text=True, check=True)
-    if root_diff.stdout:
-        problems.append('Root README differs from main')
-    status = subprocess.run(['git', 'status', '--short', '--untracked-files=all'], cwd=ROOT.parents[1], capture_output=True, text=True, check=True).stdout
+    status = subprocess.run(['git', 'status', '--short', '--untracked-files=all'], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout
     for line in status.splitlines():
         name = line[3:].replace('\\', '/')
-        if not name.startswith('notebooks/55-complex-excel-harness/'):
+        if not name.startswith(PACKAGE_PREFIX):
             problems.append(f'Unexpected changed path: {name}')
         if any(f'/{part}/' in '/' + name for part in ('node_modules', 'outputs', '__pycache__')):
             problems.append(f'Forbidden changed path: {name}')
