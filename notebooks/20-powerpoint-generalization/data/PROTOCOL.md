@@ -53,9 +53,21 @@ This file records the frozen experimental protocol, collection interruptions, pr
   - `data/cache.jsonl` SHA-256: `3f634ccf53a692775d866bbbe7ceaf38ee1f0f55cc34cad7a4e0eb420c478ef6` (1,794 rows total: 6 controls, 72 drafts, 144 revisions, 1,572 pair requests including the 273 Muse 429 quota rejections and 1 empty Muse response).
   - Reported spend so far: Claude Opus 5.5 list-price equivalent \$193.71 (\$0.06 controls, \$25.86 generation, \$167.79 paired judging); Qwen3.5-397B-A17B OpenRouter fixture authoring \$0.0893 (11 calls). GPT and Muse dollar costs are not exposed by their CLIs.
 
-## 5. Next steps after quota reset (`2026-12-04T21:03:44Z`)
+## 5. Amendment 2 and Interruption 3: Muse 429 retry pass (2026-12-04 21:08-21:41 UTC)
 
-Collection stopped cleanly at the Muse 429 quota wall and all completed artifacts are committed so no work is lost. Two paths remain for the owner/coordinator:
+- After Muse's quota window reset at `2026-12-04T21:03:44Z`, the 273 HTTP 429 subscription-quota rejections from Pass 1 were archived out of `data/cache.jsonl` into `data/muse_429_archive_20261204.jsonl` (SHA-256 `e2ed5feaf9814c7e43b81445fd99531c479ccc522926bd683393036ceedb9536`), retaining the 1 non-quota empty RC 0 Muse response (`22779f52617956407786eee8709159e7bfce24dfbdfa0ff0ffd3143af45517ca`) as an honest model failure. No prompts, models, or frozen pairings changed.
+- Launcher race note: on the first parallel startup of `judge-pairs --live` at `21:08:21Z`, 3 concurrent `muse.cmd` workers failed in 1 s inside `.muse-launcher.ps1` (`Move-Item` race on `update-checked-at`). Those 3 launcher-race rows were removed, `muse --version` was run once serially to refresh `update-checked-at`, and `python -u harness.py judge-pairs --live` was restarted cleanly.
+- Progress in Pass 2 (`21:09-21:41Z`):
+  - **252 of the 273** retried Muse paired judgments succeeded (`ok`), bringing Muse to **502/524 `ok` (95.8%)** + 52 `delivery`.
+  - **4** additional Muse calls exited with return code 0 and empty stdout (joining the 1 earlier call for **5 total non-quota empty Muse responses**, keys recorded in `data/runtime.json`).
+  - At `2026-12-04T21:39:51Z`, the final **17** Muse calls hit the next 5-hour subscription quota window: `API error 429: Subscription quota exhausted. Your usage window resets at 2026-12-05T02:08:32Z. (rate_limit_error)`.
+- Cumulative state saved at checkpoint:
+  - Total paired judgments: **1,550/1,572 live judgments `ok` (98.6%)**, **156 `delivery`**, **5 non-quota empty Muse replies**, and **17 Muse HTTP 429 quota rejections** (`1,728` total records).
+  - By judge: Claude Opus 5.5 (`524 ok, 52 delivery, 0 failed`), GPT 6 Astra (`524 ok, 52 delivery, 0 failed`), Muse Wonder (`502 ok, 52 delivery, 5 empty RC 0, 17 HTTP 429`).
+  - `data/cache.jsonl` SHA-256: `c8646612635f758f2db674cc12508071f7bf30f6e4f8275a76415b72e479f740` (1,794 rows).
 
-1. Complete the 3-judge panel after `2026-12-04T21:03:44Z`: archive the 273 HTTP 429 quota-rejection rows out of `data/cache.jsonl` into an audit file (e.g. `data/muse_429_archive_20261204.jsonl`), keep the 1 non-quota empty Muse response as an honest failure, record the infrastructure-retry amendment here, re-run `python harness.py judge-pairs --live` and `python harness.py manifest`, then execute `20_powerpoint_generalization.ipynb` and write the full README/notebook narrative.
-2. Finalize without waiting for Muse quota reset: report the complete 2-judge panel (Claude Opus 5.5 + GPT 6 Astra, 1,152/1,152 complete) alongside the partial Muse Wonder panel (250/524 live judgments), noting the incomplete 3-judge panel prominently in the study summary and limitations as required by the frozen failure policy.
+## 6. Next steps after quota reset (`2026-12-05T02:08:32Z`)
+
+1. **Complete the final 17 Muse judgments after `2026-12-05T02:08:32Z`** (~2 minutes at `CONCURRENCY=6`): append the 17 HTTP 429 rows to `data/muse_429_archive_20261204.jsonl` (leaving the 5 non-quota empty RC 0 Muse rows intact as honest unreadable replies), re-run `python -u harness.py judge-pairs --live` and `python harness.py manifest`, then execute `20_powerpoint_generalization.ipynb` and rewrite `README.md` + notebook markdown via Claude Code.
+2. **Or finalize now with 1,550/1,572 (98.6%) valid judgments**: treat the 17 quota-blocked and 5 empty Muse calls transparently as missing/unreadable judge records (with complete Claude + GPT panel sensitivity and all-3-judge primary + sensitivity reporting).
+
