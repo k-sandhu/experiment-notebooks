@@ -47,15 +47,18 @@ def band(worksheets):
     return 0 if worksheets <= 2 else (1 if worksheets <= 5 else 2)
 
 
-def pick_profiles(manifest, count, seed):
+def pick_profiles(manifest, count, seed, balance_tasks=False):
     rows = [json.loads(line) for line in manifest.read_text(encoding="utf-8-sig").splitlines() if line]
     primary = [row for row in rows if row["primary_family_example"]]
     groups = [[row for row in primary if band(row["worksheets"]) == t] for t in range(3)]
     if any(not group for group in groups):
         raise ValueError("Each worksheet-count band needs at least one source family")
     rng = Random(seed)
+    task_counts = Counter()
     for index in range(count):
-        level = DENSITY[(index + index // 10) % 10]
+        task = TASKS[(index // 10 + index) % 5]
+        level = task_counts[task] % 3 if balance_tasks else DENSITY[(index + index // 10) % 10]
+        task_counts[task] += 1
         yield level, rng.choice(groups[level])
 
 
@@ -122,7 +125,7 @@ def oracle(records, rates, limit, mode, target, extras, fault=None):
     return values
 
 
-def records_for(rng, index, count, keys, center):
+def records_for(rng, index, count, keys, center, target_mode="first"):
     records = []
     for i in range(count):
         p = rng.choices((1, 2, 3), (4, 7, 6))[0]
@@ -136,13 +139,19 @@ def records_for(rng, index, count, keys, center):
         records.sort(key=lambda row: (row[2], row[0]))
     records[-1][5:7] = ["Posted", 0]
     records[0][5:7] = ["Cancelled", None]
-    candidates = (i for i in range(1, len(records)-1) if records[i][5] == "Posted" and records[i][6] is None)
-    target = next(candidates, 1)
+    candidates = [i for i in range(1, len(records)-1) if records[i][5] == "Posted" and records[i][6] is None]
+    if target_mode == "deep":
+        candidates = [i for i in candidates if i >= 15]
+        if not candidates:
+            raise ValueError("No eligible deeper record")
+        target = rng.choice(candidates)
+    else:
+        target = next(iter(candidates), 1)
     records[target][5:7] = ["Posted", None]
     return records, target
 
 
-def workbook_spec(index, level, source, seed):
+def workbook_spec(index, level, source, seed, target_mode="first"):
     rng = Random(f"{seed}/{index}")
     domain, persona, unit, quantity, factor, mode, center = DOMAINS[(index - 1) % 10]
     task = TASKS[((index - 1) // 10 + index - 1) % 5]
@@ -153,7 +162,7 @@ def workbook_spec(index, level, source, seed):
     rates = {k: rng.randint(3, 14) if mode == "percent" else max(4, round(center * scale))
              for k, scale in zip(keys, (0.65, 1.0, 1.45))}
     count = max(18, min((70, 145, 290)[level], round(source["cells"] ** 0.48))) + level * 12
-    records, affected = records_for(rng, index, count, keys, center)
+    records, affected = records_for(rng, index, count, keys, center, target_mode)
     record = records[affected]
     key = record[3]
     if mode == "shortfall":
@@ -266,7 +275,7 @@ def workbook_spec(index, level, source, seed):
                        "expected": oracle(probe_records, final_rates, final_limit, mode, affected, extras)})
     return {
         "id": f"XLS-{index:03}", "domain": domain, "persona": persona, "task": task,
-        "instruction": instructions[task], "source_id": source["id"], "seed": seed, "level": level,
+        "instruction": instructions[task], "source_id": source["id"], "seed": seed, "level": level, "target_mode": target_mode,
         "row_count": count, "chartTitle": unit + " by period",
         "sheets": tabs, "compact": not level, "definedName": {"sheet": lookup} if "defined_name" in options else None,
         "required": sorted(BASE | options), "preview": index in (1, 3, 4),
@@ -412,6 +421,11 @@ def score(candidate, baseline, item):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--count", type=int, default=100)
+    p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--batch-size", type=int, default=0, help="Maximum cases per engine process; 0 uses one shard per worker")
+    p.add_argument("--no-preview", action="store_true", help="Skip optional workbook image rendering")
+    p.add_argument("--target-mode", choices=("first", "deep"), default="first")
+    p.add_argument("--balance-tasks", action="store_true", help="Cycle each edit type through all three tab bands")
     p.add_argument("--seed", type=int, default=SEED)
     p.add_argument("--out", type=Path, default=ROOT / "outputs")
     p.add_argument("--manifest", type=Path, default=ROOT / "data/source_manifest.jsonl")
@@ -419,15 +433,18 @@ def main():
     p.add_argument("--case", type=int)
     p.add_argument("--write-results", action="store_true")
     a = p.parse_args()
-    if a.count < 1 or (a.case is not None and not 1 <= a.case <= a.count):
+    if a.workers < 1 or a.batch_size < 0 or a.count < 1 or (a.case is not None and not 1 <= a.case <= a.count):
         p.error("invalid case or count")
     if a.candidate and not a.case:
         p.error("--candidate requires --case")
-    if a.write_results and (a.case or a.count != 100 or a.seed != SEED):
+    if a.write_results and (a.case or a.count != 100 or a.seed != SEED or a.target_mode != "first" or a.balance_tasks):
         p.error("--write-results requires the full canonical 100-case run")
     out = a.out.resolve()
-    items = [workbook_spec(i, level, src, a.seed)
-             for i, (level, src) in enumerate(pick_profiles(a.manifest, a.count, a.seed), 1)]
+    items = [workbook_spec(i, level, src, a.seed, a.target_mode)
+             for i, (level, src) in enumerate(pick_profiles(a.manifest, a.count, a.seed, a.balance_tasks), 1)]
+    if a.no_preview:
+        for item in items:
+            item["preview"] = False
     if a.case:
         items = [items[a.case-1]]
     if a.candidate:
@@ -437,9 +454,11 @@ def main():
         return 0 if verdict["result"] == "pass" else 1
     for name in ("inputs", "answers"):
         (out / name).mkdir(parents=True, exist_ok=True)
-    n = min(4, len(items))
+    n = min(a.workers, len(items))
+    batches = ([items[i:i+a.batch_size] for i in range(0, len(items), a.batch_size)]
+               if a.batch_size else [items[j::n] for j in range(n)])
     with ThreadPoolExecutor(n) as workers:
-        jobs = [workers.submit(build_batch, j, items[j::n], out) for j in range(n)]
+        jobs = [workers.submit(build_batch, j, batch, out) for j, batch in enumerate(batches)]
         engine_rows = sorted((row for job in jobs for row in job.result()), key=lambda row: int(row["id"].split("-")[-1]))
     results, tasks = [], []
     for item, observed in zip(items, engine_rows, strict=True):
@@ -465,7 +484,7 @@ def main():
                         "before_total": item["expected_input"][0], "after_total": item["expected_answer"][0],
                         "worked": item["worked"], "edit": item["edit"], "input_outputs": item["expected_input"],
                         "answer_outputs": item["expected_answer"]})
-        tasks.append({key: item[key] for key in ("id", "domain", "persona", "task", "instruction", "level", "source_id", "seed")})
+        tasks.append({key: item[key] for key in ("id", "domain", "persona", "task", "instruction", "level", "source_id", "seed", "target_mode")})
     put_json(out / "verification.json", results)
     put_json(out / "tasks.json", tasks)
     if a.write_results:
