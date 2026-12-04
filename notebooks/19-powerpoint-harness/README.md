@@ -1,259 +1,155 @@
-# 19. PowerPoint harnesses and screenshot judges
+# Which model, and which tools, make a better slide deck?
 
-Preparing a presentation means shaping ideas and numbers into something an audience can follow. In a project review, the slides might compare a few options and explain the figures behind a recommendation. When the plan changes, keeping those figures and the timeline consistent helps the discussion stay clear.
+Imagine a project team comparing three network upgrades called Lean, Balanced, and Resilient. Before leadership votes, the team needs an eight-slide deck covering its recommendation, financial trade-offs, timeline, risks, and funding ask. Every number must stay consistent across slides, text must fit inside its boxes, and each risk must sit in the right square on the chart.
 
-## Why slide generation is hard
+Suppose the first draft recommends Balanced: \$350k invested, \$130k saved a year, a 2.7-year payback, and \$40k net gain over three years. Then leadership switches to Resilient, raising the investment to \$440k and yearly savings to \$155k while adding a new risk called R5. Updating the deck means carrying those new figures across every recommendation slide without altering the three-option table. A single old number left on slide 8 or a risk dot drawn one square off can quietly mislead a vote.
 
-A model has to decide what to emphasize, choose a useful chart or diagram, and fit the content into a readable layout. A written slide description cannot fully show how PowerPoint will wrap a title or crowd its labels. Even correct risk values can tell the wrong story if they sit at the wrong coordinates on a matrix.
+When a language model builds slides, it does not draw on a screen. It writes a structured text description of positions, fonts, tables, and charts that a program turns into PowerPoint, so the model never sees how lines wrap until rendering.
 
-Editing adds another challenge: changing an investment means updating payback, scenario calculations and the final recommendation, while preserving unrelated facts. The model must plan the content, place the objects, review the rendered result when available, and revise the deck consistently. Our briefs supply the facts and slide outline, so this pilot tests only part of that larger task.
+This study tests two additions to that setup. Ready-made layout helpers offer pre-built blocks for titles, key numbers, step rows, and columns, compared against basic tools like plain boxes, tables, and charts. Screenshot review shows the model images of its rendered draft before editing, compared against text-only review. Three other language models act as blind judges, grading final slide images against the task facts and 24 yes-or-no checks.
 
-Language models can help draft these slides, but it is less clear which tools help them produce better decks. This experiment looks at reusable layout helpers and the ability to review screenshots. It also asks how best to compare the results: a 9/10 rating can be hard to interpret across decks of different lengths and complexity. Alongside individual scores, model judges compare complete decks made for the same brief.
+## The question and headline results
 
-## Question
+When an AI model drafts an eight-slide decision deck and updates it after a plan change, which of three models makes slides judges prefer, and do layout helpers or screenshot review help?
 
-Which model and set of authoring tools should we try for a presentation with charts, financial tables and a delivery plan? We compare three models using four tool setups on two newly written project briefs, producing 24 editable eight-slide decks.
+Three deck makers built 24 decks across four tool setups and two tasks. Three judges rated every deck alone and compared 48 matched pairs in both viewing orders, yielding 72 individual scores and 288 paired votes. Paired results use win credit, where a win scores 1, a tie scores 0.5, and a loss scores 0, so 50% is even.
 
-## Result
+- GPT-6.1 Sol led all four setups, earning 81.2% to 95.8% win credit. It beat Muse in every vote and beat Claude 34 to 10 (with 4 ties), mostly because Claude left the yearly saving off slide 8 on Cedar.
+- Muse Wonder Full hit a floor with 0 wins and 2 ties in 96 votes, so this test cannot rank how far behind it fell. Most of its risk charts swapped axes and misaligned labels.
+- Screenshot review beat text review overall at 61.1% across 12 pairs, helping most with basic tools, while layout helpers lost at 38.2% and clashed with screenshots. Individual scores barely shifted (+1.6 and −1.1 points out of 100), and neither feature cleared the adoption bar.
+- Format failures did not distort the ranking: all 24 decks rendered cleanly, zero paired votes failed to parse, and only 1 of 72 individual scores needed a minor repair.
 
-GPT-6.1 Sol led the model comparisons in all four setups. Giving a model screenshots to review earned 61.1% win credit against text review. Adding layout helpers earned 38.2% against basic drawing tools.
+In practice, start with GPT-6.1 Sol using basic tools and screenshot review, then check slide 8 and any coordinate chart by eye. The main caveat is that this test covers only two tasks sharing one outline, with one deck per setup, and two judge checks were absent from the deck makers' briefs.
 
-**Win credit** counts a win as 1, a tie as 0.5 and a loss as 0, then averages the results. A result above 50% favors the option being tested. It measures how often judges prefer a deck, not how much better the deck is.
+![Four heat maps, one per setup, of head-to-head win credit for each row model against each column model; GPT's row is blue in every panel and Muse's row is red](figures/full_models.png)
 
-For similar decks, these results suggest trying GPT-6.1 Sol with basic drawing tools and screenshot review first. That is a starting point from this pilot: all 24 decks come from just two related briefs, with one generated deck per model and setup on each brief.
+## How the test worked
 
-## What the harness gives the models
+The two tasks are fresh synthetic briefs created on 2026-10-21, after all four models were trained: Aster (`pilot-00`, shipments) and Cedar (`pilot-01`, sensor readings). Both follow the same eight-slide outline with similar budgets. Each model drafts a deck for Balanced, then applies five linked changes switching to Resilient, updating the financials and schedule, and adding risk R5.
 
-A harness is the tools and instructions a model uses to create and revise a deck. This experiment changes two parts of that harness: how the model places content, and what it can see when reviewing its draft.
+An earlier four-slide pilot hit a fact ceiling, passing all 864 checks, and exposed a title-helper text collision that was fixed before expanding to eight slides.
 
-- Primitives are basic drawing tools for text, rectangles, connectors, charts and tables. The model supplies the content, data, positions, sizes and colors.
-- Helpers add optional shortcuts for headers (`header`), key-number cards (`kpi`), connected process steps (`flow`) and columns (`columns`). They arrange the same drawing objects underneath. The repaired header measures text to fit its reserved area; the helpers do not calculate values or choose the story.
-- Text review gives the model its draft's written specification, including content and layout, plus a change request.
-- Screenshot review gives it that same material and images of its actual draft slides.
-
-Models use these controls by returning a structured JSON description of the slides. The harness builds the editable PowerPoint file and renders it. Each model returns a complete replacement description for its revision; it does not directly operate PowerPoint or call the renderer itself. All four setups keep text, charts and tables editable. Notebook section 4 explains the individual controls and supporting functions.
-
-## How the ablation study works
-
-An **ablation study** adds or removes a feature while keeping the other choices fixed. Here we cross two authoring choices, primitives or optional helpers, with two review choices, text or screenshots. This gives the four setups in the results table.
-
-To test helpers, we compare decks made by the same model for the same brief, keeping review mode fixed. To test screenshots, we keep the model, brief and authoring tools fixed. Each text/screenshot pair starts from the same draft and gets the same change request. Every final deck gets one draft call and one revision call. The call count is matched; token use and run time can still differ.
-
-Testing both features in all four combinations also shows whether they work well together. We assess the changes through individual scores and head-to-head comparisons, with judges seeing only images. This tests the helper bundle as a whole; it does not isolate the contribution of headers, cards, flows or columns individually.
-
-## Choosing a model
-
-GPT-6.1 Sol is the strongest candidate in this test. Each column compares models using the same tools on the same briefs. For example, its 89.6% under primitives plus screenshots is its average win credit against Claude and Muse in that setup.
-
-| Model making the deck | Primitives + text | Primitives + screenshots | Helpers + text | Helpers + screenshots |
-|---|---:|---:|---:|---:|
-| GPT-6.1 Sol | 83.3% | 89.6% | 95.8% | 81.2% |
-| Claude Opus 5.5 | 66.7% | 60.4% | 52.1% | 66.7% |
-| Muse Wonder Full | 0.0% | 0.0% | 2.1% | 2.1% |
-
-
-Claude generally beat Muse but lost more often to GPT. Muse received little preference credit in this particular authoring interface. All 24 final decks rendered successfully, so these differences concern judged quality rather than whether PowerPoint could render a file.
-
-Read this table down a column when choosing a model. GPT's 95.8% with helpers plus text does not establish that this is its best tool setup: its opponents' decks also change between columns. The next section compares tools while keeping the model fixed.
-
-![Head-to-head model results in all four conditions](figures/full_models.png)
-
-Each table cell covers four deck pairs: two opponents on two briefs. Every pair is judged in both orders. We average the two orders within each judge, then weight judges and briefs equally.
-
-To check whether judges favor their own vendor, we also exclude judges from the two vendors whose decks are being compared. Averaged across all four setups, that leaves GPT at 82.8%, Claude at 65.6% and Muse at 1.6%. The ordering remains, but this check has only one judge vendor per matchup. It is a useful check on the result, with limited evidence for a general ranking.
-
-## Choosing a harness from the ablation results
-
-Screenshot review looks most useful when paired with primitives. It earned 69.4% win credit against text review in that setting. With helpers, the result was much closer to even at 52.8%.
-
-These comparisons change one tool choice at a time for the same model and brief. Each row averages six deck pairs: three models on two briefs.
-
-| Change being tested | Other choice kept the same | Win credit for the change |
-|---|---|---:|
-| Add helpers to primitives | Text review | 48.6% |
-| Add helpers to primitives | Screenshot review | 27.8% |
-| Add screenshots to text review | Primitives | 69.4% |
-| Add screenshots to text review | Helpers | 52.8% |
-
-Helpers were close to even under text review and lost more often under screenshot review. The header repair fixed the observed title collision, but the helper bundle still did not earn a place as the default in this pilot. This tests the particular helpers supplied here; it does not show that reusable layouts are generally unhelpful.
-
-![Both factor comparisons under each control setting](figures/full_factors.png)
-
-The comparisons within GPT support trying primitives plus screenshots first: on these two briefs, that setup earned 83.3% credit against GPT's primitives plus text, and 100% against GPT's helpers plus screenshots. We did not directly compare GPT's primitives plus screenshots with its helpers plus text, so the experiment has not identified a winner among every possible setup for GPT.
-
-The effect also depends on the model. With helpers, screenshot review earned only 20.8% for GPT but 83.3% for Muse. An average across models can hide a poor combination for the model you plan to use. The [per-model comparisons](data/harder/paired_full/factors_by_model.csv) give the full breakdown.
-
-Legibility helps explain what to investigate next. Helpers earned 35.4% credit on this dimension, while screenshot review earned 69.4%. These votes describe what judges preferred; they cannot identify which individual helper caused a problem.
-
-![Factor preferences by judged dimension](figures/full_dimensions.png)
-
-The tools' effects do not simply add up. Helper credit fell from 48.6% with text review to 27.8% with screenshots, a difference of 20.8 percentage points. The figure below shows those changes separately for each model and brief. A percentage point is the difference between two percentages; these values describe changes in preference.
-
-![Preference changes when the other feature is present](figures/full_interactions.png)
-
-The earlier individual ratings point in the same broad direction: helpers changed the average score by -1.1/100 and screenshots by +1.6/100. The [full comparison table](data/harder/paired_full/factors.csv) includes score changes and results excluding each deck maker's own vendor. With primitives, screenshot review still earned 68.8% under that second judge panel.
-
-## See the ablations on the same slide
-
-These examples hold the model, brief and slide fixed: GPT-6.1 Sol, the first brief (`pilot-00`), and slide 3's option comparison. We chose this slide to illustrate text-fit differences mentioned in the saved judges' reasons. All four images are original final-deck screenshots; click an image to inspect it at full size.
-
-Read across a row to compare text and screenshot review. Those are independent revisions of the same draft. Read down a column to compare primitives with optional helpers, keeping review mode fixed; those authoring setups start from different drafts.
-
-| Authoring tools | Text review | Screenshot review |
-|---|---|---|
-| Primitives | [![GPT primitives with text review: the lower-right callout runs past its bottom edge](data/harder/artifacts/180b0686bfd85db8/slide-3.png)](data/harder/artifacts/180b0686bfd85db8/slide-3.png) | [![GPT primitives with screenshot review: shorter callouts fit inside their boxes](data/harder/artifacts/3ac382cc672b488c/slide-3.png)](data/harder/artifacts/3ac382cc672b488c/slide-3.png) |
-| Helpers available | [![GPT helpers with text review: a wider tradeoff box and contained supporting text](data/harder/artifacts/499a039c76dbef27/slide-3.png)](data/harder/artifacts/499a039c76dbef27/slide-3.png) | [![GPT helpers with screenshot review: added comparison text and a lower-right callout reaching past its box](data/harder/artifacts/beba013335974f93/slide-3.png)](data/harder/artifacts/beba013335974f93/slide-3.png) |
-
-In the top row, the text-review version's words “more saving.” run past the bottom of the right-hand box. The screenshot-review version reorganizes the explanation into two shorter callouts that fit. That is a concrete example of the text-fit improvements judges cited when preferring the primitives-plus-screenshots deck.
-
-The bottom row shows why screenshot review is not an automatic improvement. It adds a comparison with Lean, but the right-hand paragraph now reaches past its box at “week 10 gate.” Under text review, the helper-enabled version instead uses a wider tradeoff box and keeps both explanations contained. The option-table values remain the same across all four slides. These layouts show the effect of offering the helper bundle; they do not identify a particular helper as the cause.
-
-The following numbers connect the pictured decks to the ablation results. They are preferences between the complete eight-slide decks, not scores for this slide alone. Each example pair has six judgments: three judges in both orders. The study average covers six deck pairs, three models on two briefs.
-
-| Change being tested | Other choice kept fixed | Win credit for the change, pictured decks | Win credit across the study |
-|---|---|---:|---:|
-| Add helpers | Text review | 91.7% | 48.6% |
-| Add helpers | Screenshot review | 0.0% | 27.8% |
-| Add screenshots | Primitives | 100.0% | 69.4% |
-| Add screenshots | Helpers | 16.7% | 52.8% |
-
-All six judgments preferred screenshot review for the pictured primitive decks. With helpers, four preferred text review and two tied. Helpers themselves received five wins and one tie under text review, but six losses under screenshot review. This example makes the interaction visible: the value of one feature depends on the other feature already present. The differences between the example and study averages also show why one attractive slide cannot establish the best harness.
-
-The [per-pair results](data/harder/paired_full/factors_by_pair.csv) and [saved judge reasons](data/harder/paired_full/judgments.json) retain the evidence behind these comparisons. Judges assessed the whole deck, so the callouts shown here illustrate only part of their reasoning.
-
-## What the scores tell us
-
-Individual scores and direct comparisons usually agreed: the higher-scoring deck also won the head-to-head comparison in 37 of 40 pairs without a tie on either measure. Three pairs disagreed, and eight more were tied on at least one measure. GPT's mean individual score was 87.5/100, but the paired results give that number context by showing which alternatives judges preferred.
-
-Judges also returned different preferences between the two presentation orders on 32 of 144 judge-pair checks. That can reflect both sensitivity to order and ordinary variation between responses; this study cannot separate them. Keeping both orders helps avoid relying on a single presentation of the decks. Across all 288 decisions, judges chose a tie 51 times.
-
-For the next study, keep individual scores to describe a deck's strengths and weaknesses, and keep head-to-head comparisons to support choices between alternatives. These results do not turn a 9/10 score into a universal measure across different topics or deck lengths.
-
-![Absolute-score margins and direct preferences](figures/full_reliability.png)
-
-## Look at the decks
-
-The suggested starting setup is available as a [GPT primitives-plus-screenshots deck](data/harder/artifacts/3ac382cc672b488c/deck.pptx) and a [slide preview](data/harder/artifacts/3ac382cc672b488c/contact.png). The examples below use that same first brief, so you can inspect the different models' output on the same content. Experimental defects have been left in place.
-
-| Model making the deck | Primitives + text | Helpers + screenshots |
-|---|---|---|
-| GPT-6.1 Sol | [PPTX](data/harder/artifacts/180b0686bfd85db8/deck.pptx), [preview](data/harder/artifacts/180b0686bfd85db8/contact.png) | [PPTX](data/harder/artifacts/beba013335974f93/deck.pptx), [preview](data/harder/artifacts/beba013335974f93/contact.png) |
-| Claude Opus 5.5 | [PPTX](data/harder/artifacts/494bc96620387047/deck.pptx), [preview](data/harder/artifacts/494bc96620387047/contact.png) | [PPTX](data/harder/artifacts/2555ca16c56d227b/deck.pptx), [preview](data/harder/artifacts/2555ca16c56d227b/contact.png) |
-| Muse Wonder Full | [PPTX](data/harder/artifacts/a2298a70bdc31a0c/deck.pptx), [preview](data/harder/artifacts/a2298a70bdc31a0c/contact.png) | [PPTX](data/harder/artifacts/005b8e576ac75c08/deck.pptx), [preview](data/harder/artifacts/005b8e576ac75c08/contact.png) |
-
-Notebook section 15 also shows the pair with the largest score difference where the direct comparison went the other way. It includes both roadmap slides and the judges' exact reasons, chosen by a fixed rule rather than by how persuasive the example looks.
-
-## Why we made the tasks harder
-
-The first pilot used four-slide decks. Judges marked all 864 factual checks as passed, which left little room to tell whether the tools helped preserve facts. We also found a title wrapping into its subtitle. The revised [header helper](harness.py) measures the text and reserves separate space for each line. Collisions fell from 6 to 0 across 12 development headers in three fonts.
-
-This checks that the repair addresses the known layout problem. Whether the resulting decks are better is a separate question, answered by the model judges.
-
-![Original and repaired header on the same scene](figures/header_fix.png)
-
-The harder task asks for eight slides, including financial comparisons, charts, a two-lane delivery plan and a risk matrix. A later change request updates the selected option and its calculations, a monthly result, project timing and a risk. Those edits must reach the right slides while the other facts stay intact. The 24 final decks contain 48 editable charts and 108 editable tables.
-
-Judges marked 52 of 1,728 requirement checks as unmet on these longer decks. Those are individual judge responses, so several can refer to the same deck error. These failures give us concrete examples of where edits and fact preservation need more work.
-
-![Requirement checks marked unmet](figures/harder_requirements.png)
-
-The example below is the lowest-scoring deck, showing the slide judges most often picked as its weakest. Notebook section 13 includes their reasons and the checklist disagreements.
-
-![Lowest-scoring harder-pilot deck](figures/harder_error.png)
-
-## How the study works
-
-Each model makes a draft using either primitives or helpers. That draft then takes two separate revision paths, one with text review and one with screenshots. Both paths receive the same change request. This creates 24 final decks from 12 drafts.
+Every deck ran in an empty folder with model tools turned off via [harness.py](harness.py), and PowerPoint rendered every slide. After passing six image-reading checks, the three judges scored five 0-to-5 aspects (design, legibility, visual communication, coherence, and requirements, scaled to 100), marked 24 checks, and compared 48 pairs in both orders. Because Claude and Muse judged their own decks, an other-vendor check repeats comparisons using only votes from uninvolved companies.
 
 ```mermaid
 flowchart LR
-    old["Original: 24 four-slide decks<br/>132 model calls"] --> fix["Header repair<br/>check in three fonts"]
-    fix --> data["2 fresh eight-slide briefs<br/>24 visible requirements each"]
-    data --> draft["3 models x 2 authoring choices<br/>12 shared drafts"]
-    draft --> edits["Text or screenshots + same edit<br/>24 final decks, 192 screenshots"]
-    controls["6 image-reading checks<br/>all passed"] --> judges
-    edits --> judges["3 frontier screenshot judges<br/>72 individual deck ratings"]
-    edits --> pairs["48 matched deck pairs, both orders<br/>288 paired judgments"]
-    reused["108 focused judgments reused<br/>180 additional calls"] --> pairs
-    judges --> results["Model choices and tool comparisons<br/>scores, preferences and errors"]
-    pairs --> results
+    A["2 briefs (Aster, Cedar)"] --> B["12 drafts (3 models x 2 tools)"]
+    B --> R["96 draft images"]
+    B --> T["12 text revisions"]
+    R --> V["12 screenshot revisions"]
+    T --> F["24 final decks"]
+    V --> F
+    F --> S["72 scores, 1,728 checks"]
+    F --> H["288 head-to-head votes"]
 ```
 
-GPT-6.1 Sol, Claude Opus 5.5 and Muse Wonder Full make the decks. They return structured descriptions of the slides; the [harness](harness.py) turns those descriptions into editable PowerPoint objects. PowerPoint itself produces the screenshots, so the judges see the rendered output.
+### Worked example: from brief to score
 
-The judges are GPT-6 Astra, Claude Opus 5.5 and Muse Wonder Full. They see only slide screenshots and images of the task requirements. They do not receive the deck maker's name, source files, extracted slide text or earlier ratings. Each deck gets a score for design, legibility, visual communication, coherence and meeting requirements. The five scores have equal weight and are converted to a total out of 100.
-
-In a head-to-head comparison, each judge chooses deck A, deck B or a tie, and gives reasons. The study has 24 pairs comparing models, 12 comparing helpers and 12 comparing screenshot review. Every pair uses the same brief. Three judges seeing each of the 48 pairs in both orders gives 288 judgments.
-
-All six preliminary image checks passed: judges could read an image-only code and preferred clean text over a damaged version with overlapping, low-contrast text. These checks establish basic image use; they do not establish agreement with a human audience.
-
-## How far to take the recommendation
-
-The recommendation to try GPT with primitives and screenshots applies to decks like these. The two briefs share a structure, and each model gets only one attempt at each draft and revision. More judge votes give us more views of those decks, but they do not create more independent tasks.
-
-The tasks also have narrow financial coverage: annual savings are fixed by the template, and both briefs drew the same selected investment. Monthly and site values differ. GPT assistance wrote the templates and data-generation code, which can introduce author preferences. Helpers are optional, so the experiment tests access to them rather than forcing the same layout on every model.
-
-Before collecting the harder pilot, we set a rule for expanding a feature into a larger study. It required at least 90% valid decks, better scores on both briefs under both judge panels, no loss on requirement checks, and tasks hard enough to produce some checklist failures. Neither helpers nor screenshots met every part of that rule. The later head-to-head results help choose what to try next, but do not replace that earlier rule after seeing the outcomes.
-
-The next step is to test distinct presentation structures and repeated generations, and to examine the helper components separately. This pilot does not cover photographs, animations, imported templates or unrestricted authoring code. It also cannot isolate the quality effect of the header repair, because the tasks became harder at the same time.
-
-## Spend and saved evidence
-
-Models were called through their command-line programs (CLIs): `codex exec`, `claude -p` and `muse exec`. Claude reports a list-price equivalent, which is not the same as an incremental subscription charge. The other CLIs do not expose dollar costs.
-
-| Work covered | Model-call attempts | Known Claude list-price equivalent |
-|---|---:|---:|
-| Additional comparisons completing the full paired study | 180 | $19.66 |
-| Entire harder pilot, including those comparisons | 403 | $42.97 |
-| Both pilots combined | 535 | $48.65 |
-
-These rows include earlier work, so they should not be added together. Dollar costs for 269 attempts in the harder pilot are unknown. The known amounts therefore do not give the total bill.
-
-The [notebook](19_powerpoint_harness.ipynb) contains the analysis, and [harness.py](harness.py) contains the authoring and collection code. Requests, model responses, decks and screenshots are saved under `data/`; the full paired extension is in `data/harder/paired_full/`. File hashes let the replay check that its evidence has not changed. The synthetic inputs are MIT licensed, with creation dates and model date sources recorded in each pilot's `date_provenance.json`.
-
-## How to run
-
-To read and reproduce the results, run these commands from this notebook's folder. They use saved responses, verify the evidence files and regenerate the analysis without calling models or requiring PowerPoint:
-
-```bash
-python -m pip install -r requirements.txt
-python -m nbconvert --to notebook --execute --inplace 19_powerpoint_harness.ipynb
-```
-
-Collecting new decks needs Windows, PowerPoint and authenticated CLIs. Notebook section 17 gives the commands. The size controls are `--n-briefs`, `MODELS`, `JUDGES`, `--pair-scope` and `--max-calls`. Raising the brief count changes numerical inputs but does not create new presentation structures.
+On Aster with basic tools, GPT-6.1 Sol wrote draft `9fb3815fe53d4f18`, then revised it with screenshots into `3ac382cc672b488c` in 98 seconds under the title "Choose Resilient: uptime now outranks price." Its text-only twin (`180b0686bfd85db8`) let "more saving." spill past slide 3's right box, whereas screenshot review kept both boxes clean. Judges scored `3ac382cc672b488c` at 88.0 out of 100 with all 24 checks met; head to head, it swept its text twin, GPT's helper version, and Muse across all six votes each, and earned 75% win credit against Claude's matching deck (`e481d71c6ece0a7d`).
 
 <details>
-<summary>Extending a focused run and checking the collection details</summary>
+<summary>Models and settings</summary>
 
-To extend an existing focused run, make a separate copy with the current collector and earlier evidence, omitting the frozen `data/harder/paired_full/` subfolder, then run:
-
-```bash
-python harness.py paired-expand --profile harder --max-calls 430
-python harness.py paired-collect --profile harder --pair-scope full --live --max-calls 430
-python harness.py paired-manifest --profile harder
-```
-
-The full comparison plan was frozen after the focused results were available. It includes every remaining planned pair, reuses 108 earlier judgments unchanged and adds 180 calls. It adds no new decks. Notebook section 14 retains the focused results, and section 15 reports the full comparison. A new design needs its own report; the committed notebook checks this specific complete study.
-
-The harder study has a cap of 430 attempts. Its 60 additional Claude calls had a $3 per-call cap, or $180 combined. A fresh full run without the earlier storage incident needs 402 attempts. No direct provider HTTP APIs or OpenRouter calls were used, and responses are not automatically retried because of their content.
-
-Each model call runs in a separate empty directory with tools disabled and medium effort, with at most three calls running at once. Each generation has a 75,000-character output cap. PowerPoint exports slides at 1440 by 810 pixels. Judges receive three task-card images and eight slide images per deck.
-
-One Muse rating had 25 identical true checklist entries instead of 24. Offline parsing removes one excess entry; every possible deletion gives the same answer vector. The raw response and all five quality scores are preserved. One earlier GPT paired response was lost during a disk-full cache write, then its identical request was repeated once. The incident and request are recorded. The extension adds free-space checks and retries local writes without another model call. After collection, the active writer was changed to use unbuffered writes and handle short writes; local tests checked that change while retaining the frozen collector.
-
-The header repair uses 24-27 point titles and 10-12 point subtitles in separate bands, with body content starting at y=1.7 inches. Headers that do not fit fail explicitly. All 156 fitted header text objects stayed clear of the next band, although 34 titles extend 0.72 points below their nominal text boxes. These outputs are preserved. On 18 original primitive decks, expanded scenes, slide and chart XML, and embedded workbook content matched the old compiler; ZIP timestamps were excluded. The other three helpers stayed unchanged.
-
-The original four-slide pilot remains in notebook sections 1-10 and its own evidence files: 24/24 decks rendered, GPT averaged 94.5/100, helpers changed scores by -2.9 and screenshots by +0.2. The harder pilot and full paired extension each have separate manifests, lists of saved file hashes, so all three sets of evidence can be checked independently.
+| Model | Pinned version | Provider and CLI | Size / precision | Settings | Role and why included |
+|---|---|---|---|---|---|
+| GPT-6.1 Sol | Requested `gpt-6.1-sol`; none returned | OpenAI, `codex exec` (0.160.1) | Not published | Medium effort; tools off; empty folder; 75k-char cap; 600 s timeout | Deck maker; cutoff 2026-04-30 |
+| Claude Opus 5.5 | `claude-opus-5-5` (178 calls; no date) | Anthropic, `claude -p` (2.1.296) | Not published | As above; \$3 cap/call | Deck maker and judge; cutoff June 2026 |
+| Muse Wonder Full | Requested `muse-wonder-full-1.0`; none returned | Meta, `muse exec` (1.4.11-R6667.1) | Not published | As above | Deck maker and judge; released 2026-10-12 |
+| GPT-6 Astra | Requested `gpt-6-astra`; none returned | OpenAI, `codex exec` (0.160.1) | Not published | As above | Judge only (data do not record why a different OpenAI model judged) |
 
 </details>
 
-## Research and further reading
+## Results and visuals
 
-Links checked on 2026-10-21. The research log, exact prompts and source snapshots are retained with the evidence. Notebook section 18 lists the follow-up experiments.
+### Model comparison
 
-- [PPTAgent](https://arxiv.org/abs/2501.03936) motivates separate content, design and coherence outcomes.
-- [DECKBench](https://arxiv.org/abs/2602.13318) motivates generation followed by editing and preservation checks.
-- [PresentBench](https://presentbench.github.io/) motivates a task-specific visible checklist.
-- [Judging LLM-as-a-judge](https://arxiv.org/abs/2306.05685) motivates multiple judges, vendor exclusion and swapped presentation order.
-- [Text fitting analysis](https://python-pptx.readthedocs.io/en/latest/dev/analysis/txt-fit-text.html) explains why actual font metrics matter.
-- [PowerPoint Slide.Export](https://learn.microsoft.com/en-us/office/vba/api/powerpoint.slide.export) documents the common renderer.
+Each setup column gives head-to-head win credit across both tasks, with mean individual score out of 100 in parentheses.
+
+| Deck maker | Basic + text | Basic + screenshots | Helpers + text | Helpers + screenshots | Mean score | Avg time |
+|---|---:|---:|---:|---:|---:|---:|
+| GPT-6.1 Sol | 83.3% (86.7) | 89.6% (88.0) | 95.8% (88.7) | 81.2% (86.7) | 87.5 | 232 s |
+| Claude Opus 5.5 | 66.7% (86.0) | 60.4% (86.7) | 52.1% (84.0) | 66.7% (86.0) | 85.7 | 305 s |
+| Muse Wonder Full | 0.0% (74.7) | 0.0% (79.3) | 2.1% (73.3) | 2.1% (76.0) | 75.8 | 162 s |
+
+GPT-6.1 Sol finished first in every setup, and restricting to votes from uninvolved companies kept the same order (82.8% for GPT, 65.6% for Claude, and 1.6% for Muse). Muse trailed mainly on visual communication, averaging 3.1 out of 5 compared with 4.0 or higher for the other two models.
+
+Between GPT and Claude, the two tasks split sharply. On Aster, the two were close in both scores and votes (56.3% for GPT); on Cedar, GPT dominated at 93.8% overall and 100% under the other-vendor check. Against Claude by criterion, GPT led design and legibility at 80% and 84%, while Claude led visual communication at 82%.
+
+### Tool effects and judge consistency
+
+Each row holds model and task fixed across six pairs and changes one tool.
+
+| Change | Held fixed | Win credit | Pairs (W/T/L) | Other-vendor | Score delta |
+|---|---|---:|---:|---:|---:|
+| Add screenshot review | Basic tools | 69.4% | 4 / 1 / 1 | 68.8% | +2.2 |
+| Add screenshot review | Layout helpers | 52.8% | 3 / 1 / 2 | 50.0% | +0.9 |
+| Add layout helpers | Text review | 48.6% | 2 / 1 / 3 | 54.2% | −0.4 |
+| Add layout helpers | Screenshot review | 27.8% | 1 / 0 / 5 | 27.1% | −1.8 |
+
+![Four panels of dots, one per tool comparison; each dot is one model on one task, placed at the win credit for the added tool, with a dashed line at 50%](figures/full_factors.png)
+
+Each dot shows one model on one task against the 50% line, with teal for Aster and orange for Cedar. Screenshot review helped most with basic tools, winning four of six pairs, while combining helpers with screenshots backfired in five of six pairs.
+
+Claude and Muse leaned heavily on helper blocks, averaging 19.5 per deck compared with 8.25 for GPT. Neither addition cleared the adoption bar, and screenshot review drew slightly more unmet requirement marks than text review (28 vs. 24 out of 864 checks).
+
+![Heat map of win credit for the added tool on each of the five judged aspects, one row per tool comparison](figures/full_dimensions.png)
+
+Legibility drove the tool split. Screenshot review lifted legibility win credit to 73.6% with basic tools and 65.3% with helpers, while adding helpers pulled legibility down to 27.8% alongside screenshots. Coherence stayed near 50% throughout.
+
+Individual scores and direct votes agreed on 37 of 40 non-tied pairs, and self-preference did not explain the leaderboard: Muse scored itself higher alone yet never picked itself head to head, and Claude rated GPT above Claude. Even so, judges showed noise, flipping picks on 32 of 144 order swaps and calling 51 ties.
+
+## Where it went wrong
+
+![Bar chart of requirement checks marked unmet, by requirement number: 12 marks on requirement 3, 27 on requirement 20 and 13 on requirement 21, none elsewhere](figures/harder_requirements.png)
+
+Only 52 of 1,728 checks failed, and every recalculated financial slide passed. Every failure fell on just three checklist items: repeating the investment and yearly saving on slides 1 and 8, drawing the risk chart axes and risks R1 to R4 accurately, and placing added risk R5 with its mitigation.
+
+### Missing yearly saving on slide 8
+
+On Cedar, all four Claude decks (such as `5781b5b3676fea1c`) showed the \$440k ask on slide 8 without repeating the \$155k yearly saving, while GPT's decks (`47680068f2692550`) showed both. That single gap caused all 12 requirement-3 marks and came up in 23 of 24 Cedar votes against Claude, since screenshot review could not add a figure the brief never requested there.
+
+### Swapped axes and bunched labels on the risk chart
+
+Muse's lowest-scoring deck (`2cc2fcb8f8547e7d`, 70.7 out of 100 on Aster) shows why it trailed visually. Below, its table lists every risk accurately, yet the grid places likelihood on the vertical axis and bunches labels 1 through 5 into the upper half. All eight Muse decks failed requirement 20 and seven failed requirement 21; two GPT Cedar helper decks (`be985f7f5749eb4a`, `71d7446101a259d8`) also lost marks on axis orientation alone.
+
+![Slide 7 of Muse's Aster deck with layout helpers and text review: a 5 by 5 risk grid with likelihood on the vertical axis, axis numbers 1 to 5 bunched in the upper half beside the grid, and a table of the five risks with correct values](figures/harder_error.png)
+
+### When screenshot review added an overflow
+
+Visual review did not prevent every text slip. On Aster with helpers, GPT's text-only revision (`499a039c76dbef27`) tied Claude's `e481d71c6ece0a7d` for the top score at 89.3 out of 100, whereas its screenshot twin (`beba013335974f93`) added a note about Lean that pushed "week 10 gate." outside the right box. That slip dropped GPT's Aster screenshot win credit from 100% with basic tools to 16.7% with helpers.
+
+## Takeaways and limitations
+
+What the evidence supports:
+
+- Start with GPT-6.1 Sol using basic tools and screenshot review; its basic-tools decks passed all 288 checks, and screenshot review won four of six pairs with basic tools.
+- Consider Claude Opus 5.5 when prompts list every required figure explicitly, as it nearly matched GPT on Aster and led on visual communication.
+- Leave this layout-helper bundle off by default, pass the exact review checklist to the model, and check slide 8 and coordinate charts by eye.
+
+Limitations:
+
+- Only two tasks sharing one outline and one deck per setup were tested, so the protocol excluded confidence intervals and significance tests.
+- Two items on the judges' card (slide-8 yearly saving and horizontal likelihood axis) were missing from deck makers' briefs yet caused all 52 unmet marks.
+- Individual scoring and the adoption rule were fixed beforehand, while the 48 paired comparisons were added afterward without regenerating any deck ([data/PROTOCOL.md](data/PROTOCOL.md)).
+- All judges were language models (two also made decks, with 32 order flips in 144 checks and GPT-assisted templates), features were tested as fixed JSON bundles, and model CLIs did not record dated snapshots.
+
+## Reproducing and further reading
+
+See [19_powerpoint_harness.ipynb](19_powerpoint_harness.ipynb) for the full analysis and hash checks. Replay offline from `data/` without API calls or PowerPoint:
+
+```bash
+python -m pip install -r requirements.txt
+jupyter nbconvert --to notebook --execute --inplace 19_powerpoint_harness.ipynb
+```
+
+Live runs need Windows, PowerPoint, and signed-in `codex`, `claude`, and `muse` CLIs via [harness.py](harness.py). Across 535 call attempts, including one full-disk retry, recorded Claude list-price spend totalled \$48.65, while the 357 GPT and Muse calls report no cost.
+
+Future work should pass all 24 requirements upfront, expand to at least 12 varied deck types with repeats, isolate individual helpers, and compare review steps at equal cost.
+
+Further reading (links checked 2026-10-28):
+
+- [DECKBench: Benchmarking Multi-Agent Frameworks for Academic Slide Generation and Editing](https://arxiv.org/abs/2602.13318) (Jang et al., 2026). Tests slide generation followed by multi-turn edits, the create-then-change design used here.
+- [PPTAgent: Generating and Evaluating Presentations Beyond Text-to-Slides](https://arxiv.org/abs/2501.03936) (Zheng et al., 2025). Scores content, design and coherence separately, as the five judged aspects here do.
+- [PresentBench: A Fine-Grained Rubric-Based Benchmark for Slide Generation](https://presentbench.github.io/) (Chen et al., 2026). Checks each deck against a written list of yes-or-no requirements, like the 24 checks here.
+- [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685) (Zheng et al., 2023). Documents position and self-preference in model judges, the reasons for both orders and the other-vendor check.
+- [Self-Refine: Iterative Refinement with Self-Feedback](https://arxiv.org/abs/2303.17651) (Madaan et al., 2023). The draft, review and revise pattern that screenshot review is one instance of.

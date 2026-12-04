@@ -1,155 +1,157 @@
-# Four decision models as tasks get harder
+# Four decision models on checks that take several steps
 
-A payment check approves a total that is one cent out. A queue routes work using an obsolete ownership record. A shipment counter counts three updates as three shipments. Each decision is small, but the next step relies on it.
+Before paying a supplier invoice, someone checks that the bottom-line total matches the lines above it. Here is a real test case from this study (`ledger-small-4-0`), in whole cents so rounding plays no part:
 
-An easy record comparison can give every model 100%. A balanced ledger test can give every constant answer 50%. Neither result says which model performs the required calculation. The comparison needs opposite-answer pairs, explicit shortcut checks, and difficulty levels that avoid both ceilings and shared failure.
+| Row | Kind | Amount | Status |
+|---|---|---:|---|
+| 1 | charge | 9 cents | active |
+| 2 | credit | 2 cents | active |
+| 3 | charge | 8 cents | active |
+| 4 | credit | 1 cent | VOID |
 
-This follow-up tests whether clearer prompts or separate calculations fix the ledger failures, and which tasks distinguish OpenAI Decisions (GPT-6 Luna), TypeSafe Jev 1.14, Inception Mercury Decide and Cloudflare Clef Flash. It audits the original 768 cases, tests 288 fresh ledger claims in 72 seed clusters, and uses 144 pilot cases plus 768 held-out cases for versioned joins, policy precedence and latest-state counting.
+The claimed net is 15 cents. Active charges total 17 cents, the active credit subtracts 2 cents, and the VOID row is cancelled, so the answer is yes. Lower the claim to 14 cents and the answer flips to no. Doing the math is the only way to tell them apart: a wrong yes pays a faulty bill, while a wrong no wastes staff review time.
 
-Clearer prompts do not reliably improve exact arithmetic. Model-computed block sums give small, inconsistent changes; row classification followed by Python arithmetic reaches **99.7–100%**, an assisted system. Joins and counting give useful differences on held-out cases. Request failures still prevent a clean four-model reasoning ranking, and the synthetic, pilot-selected suite does not estimate general production accuracy.
+Software teams often hand checks like this to a **decision model**. Instead of writing prose, it reads the facts and fixed options like yes or no, returns a probability for each option, and picks the top one. Calls take about a quarter of a second, cost a fraction of a cent, and let uncertain cases go to a person ([OpenAI's Decisions guide](https://developers.openai.com/api/docs/guides/decisions)).
 
-## Ledger diagnosis
+Testing a yes-or-no model carries a trap: if half the claims are right, always saying "no" still scores 50%. Every case here therefore comes in a twin pair, like the 15-cent and 14-cent claims above, differing in one detail with opposite answers. We compare whole-ledger questions against labelling each row while Python sums, alongside multi-step lookups with no math at all.
 
-The earlier README incorrectly said all four models scored 50% on the hardest ledger checks. The raw data show 16/32 for OpenAI, Mercury and Clef, and 15/32 (46.9%) for Jev. Original predictions and aggregate scores were already correct.
+## The question and headline results
 
-OpenAI and Clef answered no to all 32 claims. Mercury changed its answer within only 2/16 opposite-answer pairs; Jev changed within 1/16. An independent Decimal calculation from the exact transmitted row text verifies all 128 original ledger labels. These results point to weak sensitivity to the computed total, rather than a scorer mismatch.
+When a decision model must combine several facts before answering yes or no, how often do four models get it right? Does clearer wording fix ledger errors, or must arithmetic move into code?
 
-![Audit of the original hardest ledgers](figures/followup_original_audit.png)
+We tested OpenAI Decisions (GPT-6 Luna), TypeSafe's Jev 1.14, Inception's Mercury Decide, and Cloudflare's Clef Flash via OpenRouter across 768 broad cases, 288 ledger claims asked six ways, and 768 harder lookups.
 
-Fresh ledgers cross 4, 8 and 16 rows with amounts of 1–9 or 101–9,800 cents. Every ledger has an exact claim and a one-cent mismatch. Each seed shares its row signs and void mask across both magnitudes; inference keeps all four claims together.
+- Direct lookups sat at a ceiling: all four models scored 100% in 9 of 24 broad-set groups, so easy checks cannot rank them.
+- Model-only ledger checks sat at a floor: across 288 fresh claims, every model-only prompt scored 49.0% to 56.9%, barely above always saying no, and rewording never helped reliably. Labelling each row as add, subtract, or ignore and summing in Python scored 288 of 288 (100.0%) for OpenAI, Jev, and Mercury, and 287 of 288 (99.7%) for Clef Flash.
+- Harder lookups separated two leaders: on six chosen levels (384 cases per model), Mercury Decide scored 72.1% and Jev 1.14 scored 70.1%, ahead of OpenAI Decisions at 55.2% with zero unreadable replies for all three. Mercury's 2.1-point edge over Jev spans a 95% range from -1.6 to +6.0 points, so this sample cannot rank them.
+- Rate limits dragged down Clef Flash: its host refused 97 of 384 lookup calls, cutting its score to 44.3%. On the 287 cases all four answered, Clef scored 59.2% versus OpenAI's 56.1%.
 
-| Model | Original wording | Clarified | Step instruction | Block sums + model | Block sums + Python | Row labels + Python |
-|---|---:|---:|---:|---:|---:|---:|
-| OpenAI Decisions | 52.4% | 52.1% | 49.7% | 56.9% | 55.6% | 100.0% |
-| Jev 1.14 | 50.7% | 50.7% | 51.0% | 53.8% | 53.8% | 100.0% |
-| Mercury Decide | 55.6% | 53.8% | 52.8% | 51.0% | 51.7% | 100.0% |
-| Clef Flash | 50.0% | 49.7% | 49.0% | 53.1% | 53.1% | 99.7% |
+In practice, never ask a decision model to check a sum alone; label each line and run the math in code. For multi-step lookups, Mercury Decide and Jev 1.14 answered about seven in ten right, beating OpenAI Decisions yet still needing database queries or review before hands-free use.
 
-Each entry uses 288 claims; failed or invalid responses count as wrong. Clarified-versus-original paired 95% intervals include zero for every model. The step instruction is one typed decision, so it does not establish that a scratchpad was produced or followed. The full method intervals, request budgets and costs are in [ledger_summary.csv](data/followup/ledger_summary.csv).
+Main caveat: all items came from fictional Python templates written by the coding assistant, run on one evening (20 October 2026) with 32 pairs per lookup level picked from a 6-pair pilot, so scores reflect clean templates rather than real documents.
 
-The staged method asks for a sign and five digits for each block of at most four rows, assembles the predicted subtotals in code, then makes a separate sum-and-compare decision. Digits have fixed 0–9 choices, with no gold-dependent candidate list. This particular decomposition is unreliable: exact large-amount block accuracy ranges from 0% to 3.6%. Supplying exact block subtotals still gives only 8/16 or 10/16 control claims correct. Supplying the exact net gives all four 16/16. This small control localizes an arithmetic bottleneck, without identifying a model's private computation.
+![Grouped bars of accuracy for six ledger methods per model near 0.5 for model-only methods and 1.0 for row labels plus Python, beside original-wording accuracy for small and large amounts](figures/followup_ledger_methods.png)
 
-![Ledger prompts and assisted arithmetic](figures/followup_ledger_methods.png)
+## How the test worked
 
-The two Python columns are assisted systems. Python either combines predicted block sums or computes the full total after the model labels rows add, subtract or ignore. The latter solves 288/288 claims for OpenAI, Jev and Mercury and 287/288 for Clef. Perfect results over 72 independent clusters still permit error; the conservative one-sided 95% lower bound is 95.9%. Assisted and exact-intermediate controls do not rank standalone models.
+All items were generated in Python on 20 October 2026, after the latest model release (14 October 2026), and checked by a second parser. Twin pairs shared the same random reference code and option order to block surface shortcuts.
 
-On eight large 16-row ledgers, we varied claim errors from zero through ±1, ±10, ±100, ±1,000 and ±10,000 cents. OpenAI and Clef accepted 0%; Jev and Mercury accepted 25%, at every offset. A larger mismatch did not restore sensitivity. We plot acceptance rather than accuracy because ten incorrect claims and one correct claim would reward an always-no answer.
+The three suites below cover six broad task families, ledgers of 4 to 16 rows tested six ways plus an offset sweep, and three harder non-math lookups: versioned record joins, overlapping policy rules, and shipment counting. After a parallel lookup run lost 483 of 3,072 calls to connection drops, results use an identical one-at-a-time repeat that kept the same ranking and lost 202 calls, mostly Clef rate limits.
 
-![Acceptance across claim offsets](figures/followup_offset_sweep.png)
+```mermaid
+flowchart LR
+    G["Python generators<br/>20 Oct 2026"] --> B["Broad set: 768"]
+    G --> L["Ledgers: 288 claims<br/>6 methods + offsets"]
+    G --> H["Lookups: 768<br/>pilot picks 6/12"]
+    B --> M["4 models via OpenRouter<br/>pinned host, 1 attempt"]
+    L --> M
+    H --> M
+    M --> S["Exact scoring & CIs<br/>overall, readable, pairs"]
+```
 
-![Exact subtotals beside model errors](figures/followup_block_errors.png)
+**Accuracy** counts unreadable replies (dropped calls, server errors, or broken probability outputs) as wrong, while **readable accuracy** excludes them. **Pair score** counts a twin pair only when both versions are right, and 95% uncertainty ranges resample whole pairs or ledger groups 5,000 times.
 
-## Audit of perfect scores
+### Worked example: `ledger-small-4-0`
 
-Direct dictionary equality solves 128/128 original evidence cases. The model sees the authoritative record and either a copy or a one-field change. This is a useful control for parsing and applying a direct instruction, but it cannot rank these endpoints. Corrected severity scoring and exact-status lookup are also simple controls; their ceilings do not contribute to the new reasoning comparison.
+On the opening four-row invoice, OpenAI and Clef answered no to both the 15-cent and 14-cent claims while Jev and Mercury answered yes to both, so none solved the pair. Digit-by-digit subtotals also missed 15 for every model, whereas row labels (add, subtract, add, ignore) let Python compute 9 - 2 + 8 = 15 and score 2 of 2 for all four.
 
-The audit found no explicit gold field or case identifier in 3,072 original primary request bodies. All 384 opposite-label pairs share opaque references and choice order. This is a finite structural audit, not proof that every statistical shortcut is absent.
+<details>
+<summary>Models and settings</summary>
 
-Nine of 24 primary family-level cells have a shared 100% ceiling: evidence 1–4, routing 1–3 and policy 2–3. Routing matches current attributes against supplied option descriptions; policy applies a single fixed Boolean rule. They test direct operations with little ambiguity. The evidence generator also samples 11–90 for renewal_month, a realism defect despite correct equality labels. The follow-up replaces these easy constructions with version selection, overlapping rules and latest-state aggregation.
-
-The original severity v1 diagnostic had a real answer-in-reference leak. It was rejected and recollected with opaque references in the original experiment; both versions remain cached and counted in spend. Only v2 enters severity results. This follow-up does not erase that evidence or change original scores.
-
-New joins deliberately put both the correct claim value and its foil in approved records, so finding any matching value gives only 50%. Ignoring policy eligibility also gives 50%; counting events without latest-state selection gives 56.2%. A fact-free metadata control gives 50% among valid replies by construction. OpenAI refused 8/12 such questions, so its operational control score is 16.7%, not 50%.
-
-## Tests that discriminate better
-
-| Family | Four construction levels | Required operation |
-|---|---|---|
-| Versioned joins | 1, 2, 3 or 4 ownership links, with shuffled old, approved and draft records | Follow the target entity, then select its latest approved revision |
-| Policy precedence | 4, 8, 12 or 16 overlapping Boolean rules | Ignore ineligible high-priority rules, then select the highest-priority match |
-| Stateful counting | 4, 8, 12 or 20 shipments with three shuffled updates each | Select each shipment's latest state, filter and count distinct shipments |
-
-The pilot uses six seed pairs per family-level cell. Before held-out calls, it selects cells with pooled accuracy between 55% and 95% and a model range of at least eight points, taking up to two per family closest to 75%. It selects joins 1 and 2, policy 1 and 3, and counting 1 and 3. Every one of the twelve held-out cells is still evaluated on 32 new seed pairs; no test item is dropped.
-
-The first held-out collection had connection failures across endpoints and Clef serving limits. We retained it, froze a replication protocol, and repeated all 768 cases with unchanged request bodies and one sequential stream per provider. The replication has no connection errors. Clef still has 200 rate-limit errors and two HTTP 502 errors among its 768 calls; the other three return 768/768 valid answers.
-
-| Model | Correct / 384 | Operational accuracy (95% pair interval) | Valid answers | Accuracy among valid | Accuracy on 287 common valid cases |
-|---|---:|---:|---:|---:|---:|
-| OpenAI Decisions | 212 | 55.2% (52.1% to 58.3%) | 384 | 55.2% | 56.1% |
-| Jev 1.14 | 269 | 70.1% (66.7% to 73.2%) | 384 | 70.1% | 71.8% |
-| Mercury Decide | 277 | 72.1% (69.0% to 75.0%) | 384 | 72.1% | 74.9% |
-| Clef Flash | 170 | 44.3% (40.4% to 48.2%) | 287 | 59.2% | 59.2% |
-
-These scores use the six cells chosen by the pilot, 384 cases per model. Operational accuracy counts failures as wrong. Valid-only scores use different cases across models. Common-case scores use the same 287 cases, but missingness can bias them and remove one member of a balanced pair. The plotted common-case curves are a sensitivity check. Grey bands mark the frozen pilot choices.
-
-![All twelve held-out cells on common valid cases](figures/followup_replication.png)
-
-Mercury leads Jev by 2.1 percentage points on the selected operational score; the paired 95% interval is -1.6 to +6.0 points, so this run does not establish a winner between them. Both exceed OpenAI on this selected suite. Clef's availability prevents an equivalent clean reasoning comparison.
-
-Four of six pilot choices retain the operational difficulty-and-range rule: joins 1 and 2 and counting 1 and 3. Those are candidates for the next frozen suite. For example, joins level 2 gives OpenAI 50.0%, Jev 67.2% and Mercury 85.9% on the same 64 cases; Clef gets 64.4% among 45 valid answers. The two policy cells remain near a common floor and should be redesigned before another ranking study. The current six-cell score is retained, including those weak cells. Confirming a new selection requires fresh test seeds rather than rescoring only the favourable cells.
-
-## Retained original accuracy, time and cost
-
-The original comparison uses 768 cases across routing, policy, direct evidence, tracking, ledger and graph tasks. It remains available for comparison and for the separate performance measurements. Its overall score includes ceiling and floor tasks, so use the follow-up to interpret its limits.
-
-| Endpoint | Correct / 768 | Accuracy (95% pair interval) | Serial p50 / p95 | Reported USD / 1,000 | Concurrency 4, valid/s |
+| Model | Pinned version | Host & call | Size / precision | Settings | Why included |
 |---|---|---|---|---|---|
-| OpenAI Decisions | 571 | 74.3% (72.7% to 75.9%) | 0.255 / 0.545 s | $0.0347 | 7.59 |
-| Jev 1.14 | 573 | 74.6% (72.9% to 76.3%) | 0.206 / 0.302 s | $0.0247 | 8.90 |
-| Mercury Decide | 611 | 79.6% (77.9% to 81.2%) | 0.310 / 0.451 s | $0.0067 + unpriced errors | 7.46 |
-| Clef Flash | 574 | 74.7% (72.9% to 76.7%) | 0.206 / 0.283 s | $0.0086 | 8.58 |
+| OpenAI Decisions | `openai/gpt-6-luna-decisions-20261006` | OpenAI via OpenRouter, no fallback | Not published | Defaults, 1 attempt | Released 2026-10-06 (GPT-6 Luna, cutoff 2026-05-18); USD 0.10 / 1M input tokens |
+| Jev 1.14 | `typesafe/jev-1.14-20261014` | TypeSafe, same | Not published | As above | Released 2026-10-14; USD 0.042 / 1M input tokens |
+| Mercury Decide | `inception/mercury-decide-20260930` | Inception, same | Not published | As above | Released 2026-09-30; cheapest at USD 0.020 / 1M input tokens |
+| Clef Flash | `cloudflare/clef-flash` (unpinned) | PrimeIntellect, same | 9B (Qwen3.5-9B fine-tune); precision unknown | As above | Open-weight 9B (released 2026-10-01); USD 0.021 / 1M tokens, 16,384-token context |
 
-Accuracy includes failed requests. The 95% intervals resample whole seed pairs within each family and level, with all model answers aligned. Two primary Mercury HTTP 502 errors are unpriced; valid-only accuracy is 79.8%. Other primary requests returned valid choices. Serial performance uses 32 common cases per endpoint; p95 and tiny median differences have limited precision. Throughput is the median of three actual 16-request waves at client concurrency four.
+</details>
 
-![Accuracy and difficulty](figures/headline.png)
+## Results and visuals
 
-The original 128-case family accuracies and probability-review curves remain in notebook sections 4–10. All four get 128/128 direct evidence cases correct. At the hardest tracking level, OpenAI gets 6/32, Jev 11/32, Mercury 12/32 and Clef 19/32. Construction levels do not guarantee monotonically decreasing accuracy.
+Unreadable reply counts appear in parentheses where non-zero:
 
-![Original serial time and measured throughput](figures/performance.png)
+| Benchmark or measure | OpenAI Decisions | Jev 1.14 | Mercury Decide | Clef Flash |
+|---|---:|---:|---:|---:|
+| Broad set, all 768 cases | 74.3% | 74.6% | 79.6% (2) | 74.7% |
+| Ledger, original wording (288 claims) | 52.4% | 50.7% (1) | 55.6% | 50.0% (1) |
+| Ledger, block sums + model (288 claims) | 56.9% | 53.8% (24) | 51.0% | 53.1% |
+| Ledger, row labels + Python (288 claims) | 100.0% | 100.0% | 100.0% | 99.7% |
+| Harder lookups, 6 chosen levels (384 cases) | 55.2% | 70.1% | 72.1% | 44.3% (97) |
+| Harder lookups, 287 cases all four answered | 56.1% | 71.8% | 74.9% | 59.2% |
+| Harder lookups, pairs both right (/ 192) | 30 | 83 | 86 | 22 |
+| Median latency (s) / USD per 1,000 calls | 0.255 / 0.0347 | 0.206 / 0.0247 | 0.310 / 0.0067 | 0.206 / 0.0086 |
+| At p >= 0.9: accepted / wrong (of 768) | 444 / 20 | 433 / 11 | 488 / 15 | 405 / 44 |
 
-A probability threshold of 0.9 accepts 20 wrong answers for OpenAI, 11 for Jev, 15 for Mercury and 44 for Clef in the original set. Confidence is not a substitute for a task that requires the right evidence and calculation.
+![Four heat maps of broad-set accuracy by task family and level 1 to 4; evidence, routing and most policy cells sit at 100%, while tracking, ledger and graph drop to 19% to 91%](figures/difficulty.png)
 
-## Workflow and model calls
+Direct lookups hit 100% across evidence, routing, and most policy cells (aside from a level-1 dip for OpenAI and Clef), while multi-step tasks plunged as low as 19%. Mercury Decide led the broad set at 79.6%, driven mainly by stronger parcel tracking.
 
-```mermaid
-flowchart LR
- O["Original 768 cases and raw cache"] --> A["Audit 128 ledger labels, 128 direct matches<br/>3072 transmitted requests"]
- A --> L["288 fresh ledger claims<br/>72 independent seed clusters"]
- A --> B["144 pilot + 768 held-out reasoning cases<br/>3 families x 4 levels"]
- L --> M["Four pinned APIs<br/>3 prompts, block sums, row labels"]
- B --> P["Pilot freezes six cells<br/>all twelve held-out cells reported"]
- P --> R["Initial run and unchanged replication<br/>one sequential stream per provider"]
- M --> C["Cache every request and error<br/>separate assisted arithmetic controls"]
- R --> C
- C --> S["Exact labels and paired inference<br/>operational, valid-only, common-case scores"]
- S --> V["Figures, spend and integrity audit<br/>offline replay"]
-```
+On the ledger suite in the headline chart, near-50% scores came from repeating one answer. Across 8 large ledgers shifted by up to 10,000 cents, three models rejected all 88 claims including the exact totals, while Mercury accepted the same two ledgers at every offset.
 
-```mermaid
-flowchart LR
- L["One ledger and claim"] --> B["Same model via OpenRouter<br/>one request per block of <=4 rows<br/>sign and five digit choices"]
- B --> W["Wait for all blocks<br/>assemble predicted integers"]
- W --> F["Same model via OpenRouter<br/>separate sum-and-compare decision"]
- W --> P["Python sum and equality<br/>assisted control"]
- L --> R["Same model via OpenRouter<br/>one request with row-label questions"]
- R --> C["Python signed sum and equality<br/>assisted control"]
-```
+Controls pinpointed why: given the exact net total, every model scored 16 of 16, yet given four exact subtotals to combine themselves they dropped back to 8 to 10 of 16. Row labels plus Python solved the task completely at about 2.5 times the token cost and similar response time.
 
-The four models run independently. No model sees another model's answer, and no model judge supplies a label. Block calls are independent; the final calculation waits for them. Exact-net and exact-block controls explicitly receive computed intermediates and are excluded from standalone ranking.
+![Three panels of accuracy across all 12 lookup levels on cases all four models answered, with a 0.5 dotted line and grey bands on pilot-chosen levels](figures/followup_replication.png)
 
-## Evidence, spend and limits
+On the shared lookup cases, versioned record joins separated the models most clearly. Mercury stayed above 70% across four links, Jev slid from above 90% on one link to below 60% on four, and OpenAI hovered near a coin flip throughout, answering both twins identically in 152 of 192 pairs.
 
-Follow-up reported cost is USD 0.5833 across 13,730 cached attempts, with 702 unpriced failures. The original run reports USD 0.1125 across 4,948 attempts with two unpriced failures. Combined reported cost is USD 0.6957, plus 704 attempts with unknown cost. Reservations estimate exposure, not a billing upper bound. Cache replay spends USD 0.
+Overlapping policy rules sat near a 50% floor for every model, topping out at 64.1%. Jev led shipment counting at every level, though a naive shortcut ignoring status updates scored 71.9% at level 1 before failing on harder levels.
 
-- [The follow-up protocol](data/followup/protocol.json) freezes ledger and benchmark design; [the replication protocol](data/followup/replication_protocol.json) records the serving change.
-- [Ledger summary](data/followup/ledger_summary.csv), [paired method differences](data/followup/ledger_method_differences.csv) and [replication summary](data/followup/benchmark_replication_summary.csv) retain denominators, intervals and costs.
-- [All held-out cells](data/followup/benchmark_replication_cells.csv), [valid-only cells](data/followup/benchmark_replication_valid_cells.csv) and [common-valid cells](data/followup/benchmark_replication_complete_cells.csv) expose floors, selection instability and missingness.
-- data/followup/cache_requests.jsonl retains 10,658 initial attempts; cache_replication_requests.jsonl retains 3,072 replication attempts. The partition preserves every raw line and request key. The original raw cache is unchanged.
-- [Validation](data/followup/validation.json), [offline transport audit](data/followup/offline_network_audit.json), [spend](data/followup/spend.json) and [manifest](data/followup/manifest.json) support reproduction. Hashes normalize text line endings to LF.
+![Left: observed accuracy vs mean top-answer probability in ten bins with a calibration diagonal; right: accepted error rate vs share of cases accepted](figures/calibration.png)
 
-All fixtures were generated in Python on 2026-10-20 under the repository MIT licence, with exact labels checked independently from transmitted states. The coding assistant authored templates, so wording and template bias remain. No model call writes test data or labels. Sources, licences and model-date records are linked from [follow-up attribution](data/followup/ATTRIBUTION.md).
+Median response times sat between 0.21 and 0.31 seconds (too small a check to rank speed reliably), while OpenAI cost roughly five times as much per thousand calls as Mercury.
 
-Calls use OpenRouter Decisions with pinned providers and no fallback. OpenAI, Jev and Mercury use dated IDs; Clef has no dated checkpoint in the saved catalog. Provider identity is checked, but Clef checkpoint immutability remains unverified. These results concern those endpoints and synthetic templates. The staged method tests one digit encoding, not every possible decomposition. Comparisons are conditioned on a small pilot, and arithmetic interventions use different request budgets. Thirty-two test pairs per cell and one collection day do not establish stable deployment rankings.
+The left chart compares stated confidence against real accuracy. All four models were overconfident between 0.6 and 0.9 before lining up near 1.0, and in the right chart Clef let through two to four times as many errors at probability 0.9 or higher. Side checks confirmed 100% accuracy on severity ratings and long-context lookups, though reversing yes/no option order flipped 11 of 48 OpenAI answers.
 
-## Run
+## Where it went wrong
+
+![Text panels for pair test-tracking-L2-002 showing identical first four swaps, a different fifth swap, correct answers east and south, and every model's wrong answer](figures/error_pair.png)
+
+### Ignoring the decisive swap (`test-tracking-L2-002`)
+
+In the parcel pair above, the first four swaps match and only the fifth changes, sending the coral parcel east in one twin and south in the other. Every model missed both twins: OpenAI and Jev answered west (stopping after swap 2), while Mercury and Clef answered north (stopping before swap 5). Confidence stayed below 0.50, so a 0.90 review threshold would have caught every miss.
+
+### Subtotals collapsing into noise (`ledger-large-16-0`)
+
+On the 16-row ledger with the most block errors (true net 8,025 cents), every model missed all four subtotals. Answers drifted wildly in scale or collapsed into repeated digits: OpenAI returned 1 for a block summing to -338, while Clef returned -2,222 and Mercury returned -1,111.
+
+### Falling for a decoy record (`test:versioned joins:1:1`)
+
+In this single-link join pair, a linked record's newest approved revision holds quantity 85, while a newer unapproved draft lists 94, matching an unrelated record. Jev, Mercury, and Clef accepted 85 and rejected 94, while OpenAI answered yes to both, solving both twins in only 5 of 32 level-1 join pairs versus 28 for Jev and 27 for Mercury.
+
+### Unreadable replies
+
+Most unreadable replies came from Clef's host returning 200 rate-limit errors across the 768 lookup calls, including 97 on the six chosen levels. The rest came from 24 ledger claims where Jev's digit-by-digit subtotal output was malformed, plus scattered server errors and connection drops.
+
+## Takeaways and limitations
+
+What the evidence supports:
+
+- Keep arithmetic out of decision models; row labels plus Python solved 1,151 of 1,152 claims across all four models in one call per invoice.
+- Prefer Mercury Decide or Jev 1.14 over OpenAI Decisions for multi-step lookups, but move joins and latest-state filters into database queries since even the leaders missed about 30% of harder cases.
+- Test yes-or-no models with twin pairs and shortcut baselines so constant answers cannot hide behind headline scores, and check host rate limits and confidence reliability before deploying Clef Flash.
+
+Limitations:
+
+- Fictional Python templates written by the coding assistant omit real-world reading and layout noise, and modest single-evening samples used one host per model with an unpinned Clef Flash slug.
+- Picking lookup levels from a 6-pair pilot landed on two policy levels near a 50% floor and a level-1 counting task with a 71.9% shortcut.
+- Two adjustments were made after seeing early results: accepting probability sums within 0.02 of 1.0 (rescaling 133 broad-set replies after one Jev reply summed to 0.99) and replacing the dropped parallel lookup run with a one-at-a-time repeat. See [`data/PROTOCOL.md`](data/PROTOCOL.md).
+
+## Reproducing and further reading
+
+Full code and charts live in [18_decisions_api_comparison.ipynb](18_decisions_api_comparison.ipynb). Every raw reply is cached under `data/`, so offline replay costs nothing:
 
 ```powershell
 python -m pip install -r requirements-replay.txt
-python -m nbconvert --to notebook --execute --inplace 18_decisions_api_comparison.ipynb
+jupyter nbconvert --to notebook --execute --inplace 18_decisions_api_comparison.ipynb
 ```
 
-Run from this folder. Default execution replays every phase without a key or network access, using saved token counts. All code is inside the notebook. Original and follow-up sample sizes, pins and guards are in the setup cell.
+Live OpenRouter spend totaled USD 0.6957 across 18,678 calls. Fresh runs in a separate copy use `OPENROUTER_API_KEY` with `NB18_LIVE=1` and `NB18_FOLLOWUP_LIVE=1` (USD 5 guard per part). Future work could test natural-language invoices or rendered PDFs, re-run joins and counting at 100 or more pairs per level with a redesigned policy task, and repeat lookups across days and hosts.
 
-To collect only the follow-up in a separate copy, retain the original data, start with an empty data/followup folder, set NB18_FOLLOWUP_LIVE=1 and OPENROUTER_API_KEY, and leave NB18_LIVE unset. The frozen 12,500-new-call guard applies per execution; a full 13,730-attempt collection needs a second execution that resumes cached requests. New serving failures can change that count. Do not overwrite these committed responses. The original phase has its own NB18_LIVE switch and USD 5 guard.
+Further reading (links checked 20 October 2026):
 
-The last numbered notebook section lists five follow-up experiments and six checked primary readings.
+- [On Calibration of Modern Neural Networks](https://arxiv.org/abs/1706.04599) (Guo et al., 2017). Calibration checks on broad-set probabilities.
+- [Beyond Accuracy: Behavioral Testing of NLP Models with CheckList](https://arxiv.org/abs/2005.04118) (Ribeiro et al., 2020). Minimal-change pairs and shortcut checks.
+- [Statistical Comparisons of Classifiers over Multiple Data Sets](https://jmlr.org/papers/v7/demsar06a.html) (Demšar, 2006). Comparing models across selected suites.
+- [PAL: Program-aided Language Models](https://arxiv.org/abs/2211.10435) (Gao et al., 2022). Splitting reasoning from code execution.
+- [Program of Thoughts Prompting](https://arxiv.org/abs/2211.12588) (Chen et al., 2023). Separating numerical computation from reasoning.

@@ -1,121 +1,146 @@
-# Which older model wrote this text
+# Can a newer model tell which older model wrote a text?
 
-A team buys access to a language model through a reseller. The responses look plausible, but the team wants to check whether the advertised model produced them. A wrong attribution could send an investigation toward the wrong supplier or mistake a provider's formatting for evidence of different weights.
+Many teams rent open-weight AI models from outside hosts instead of running them in-house. Because anyone can host Meta's Llama 3.1 70B, buyers get back plain text with no signature and have to trust the bill.
 
-The obvious test is to ask another model to recognise the writing style. That test can succeed for the wrong reason if each source writes about different topics, names itself, or appears in both the training and test data under the same prompt. Exact source identification is also harder than recognising a family when two sizes of the same family are candidates.
+Model names usually end with a size such as "70B" or "8B", where larger models cost more to run and generally make fewer mistakes. A host quietly serving 8B under a 70B bill still returns fluent text, leaving the buyer paying premium rates for weaker work. Falsely accusing an honest host on weak evidence also hurts a supplier relationship.
 
-This notebook compares five newer attributors with character, embedding and length classifiers on 100 freshly generated texts from four older endpoints. Every generator gets every prompt. Fifteen prompts supply 60 training texts; ten held-out prompts supply 40 test texts across explanations, summaries, emails, code and opinions.
+Suppose a team saves one polite email from its host about a rented cultivator with a broken handle and asks a newer model which of four older models wrote it: Llama 3.1 70B, Llama 3.1 8B, Alibaba's Qwen 2.5 72B, or Qwen 2.5 7B. Naming the company family (Llama versus Qwen) is the easier half, because each lab leaves recognizable phrasing habits. Telling two sizes apart is harder, because 70B and 8B share a house style and differ mostly in polish, which is noisy to judge from one short email.
 
-GPT-6.1 / few-shot has the highest observed newer-model score: 27/40 (67.5%). The character baseline trained on 60 texts scores 15/40 (37.5%); the embedding baseline scores 14/40 (35.0%). The matched 12-example character baseline scores 16/40 (40.0%). Claude Opus 5.5 / few-shot recognises the family on 38/40 texts (95.0%). An identical-prompt GPT zero-shot repeat differs on 13/40 guesses. Exact-model chance is 25%. The calls contain five texts per batch. Shared calls connect all ten held-out prompts, so this run does not establish a population confidence interval or a general model ranking.
+A fair check compares the unknown reply against known replies from each candidate on identical prompts, so the topic cannot tip off the guesser. Here we test newer models from candidate names alone and after three labelled examples per model, alongside simple letter-counting baselines. Earlier work by [Sun et al. (2025)](https://arxiv.org/abs/2502.12150) hit 97.1% across five models from five companies; separating two sizes within one family is closer to real host auditing.
 
-![Observed exact-model and family accuracy on 40 texts](figures/headline.png)
+## The question and headline results
 
-## Results
+When Llama 3.1 (8B and 70B) and Qwen 2.5 (7B and 72B) answer ten fresh prompts, can a newer model name who wrote each of the 40 replies? We checked whether examples help, whether newer models beat a simple letter-counting baseline, whether they separate size as well as family, and whether they hold an edge on their own company's older models.
 
-The GPT-6.1 row uses `gpt-6.1-sol`; Muse Wonder uses the Full endpoint `muse-wonder-full-1.0`. Zero-shot means candidate names alone. Few-shot adds three labelled training examples per generator, capped at 100 words each. Strict exact-model accuracy requires a valid whole-batch structured answer and the correct size and family. One malformed batch makes its five items invalid, even if guesses can be read by a person. Family accuracy maps valid chosen models to Llama or Qwen; chance is 50% for families. All rows use the same 40 test texts.
+Five attributors (Claude Opus 5.5, GPT-6.1, Muse Wonder, Qwen 3.6 27B, and OpenAI's Decisions) guessed all 40 test texts twice, once from names alone and once with examples, for 400 guesses total. Random guessing scores 25% exact and 50% on family.
 
-| Attributor | Strict exact, zero-shot | Strict exact, few-shot | Strict family, zero-shot | Strict family, few-shot |
-|---|---:|---:|---:|---:|
-| Claude Opus 5.5 | 62.5% | 65.0% | 90.0% | 95.0% |
-| GPT-6.1 | 50.0% | 67.5% | 85.0% | 87.5% |
-| Muse Wonder | 37.5% | 35.0% | 57.5% | 65.0% |
-| Qwen 3.6 27B | 2.5% | 12.5% | 12.5% | 20.0% |
-| Decisions | 27.5% | 30.0% | 50.0% | 57.5% |
+- With labelled examples, GPT-6.1 named 27 of 40 exact writers and Claude Opus 5.5 named 26 of 40, beating the simple letter-pattern baseline at 16 of 40. The other three models fell short, and because just one text separates GPT-6.1 and Claude, this test cannot rank them.
+- Family was far easier than size: with examples, Claude reached 38 of 40 (near the test ceiling) and GPT-6.1 reached 35 of 40. On genuine Llama 3.1 70B replies across both runs, however, they called it "8B" 21 times out of 40 and got "70B" right only 16 times.
+- Broken JSON hid Qwen 3.6 27B's real score: ten of its 16 batch replies missed a closing brace, leaving 30 guesses unreadable without examples and 20 unreadable with examples. Even on readable replies it got only 1 of 10 and 5 of 20 right, and adding the missing brace lifts it only near chance without changing the ranking. Every other model had zero unreadable replies.
+- Neither Meta's Muse Wonder nor Alibaba's Qwen 3.6 27B showed an own-company edge, and single runs are noisy: repeating GPT-6.1's identical names-only calls changed 13 of 40 answers, shifting its score from 50.0% to 45.0%.
 
-Qwen's strict scores include 30/40 invalid items in zero-shot responses and 20/40 in few-shot responses. Ten of its 16 responses omit just the final JSON brace. A diagnostic added after inspecting these failures appends only that brace, preserves every source guess and makes no new call: accuracy becomes 25.0% zero-shot and 32.5% few-shot. The notebook keeps strict and recovered scores separate.
+For a team auditing a host, a strong newer model with a few matched examples usually separates Llama from Qwen on one reply, but single-reply size flags are too error-prone to act on alone. Treat them as a cue to check logs or gather more replies, not proof. Main caveat: only 10 held-out prompts (40 texts) in 8 linked batches of 5, always from the four listed models.
 
-Coverage is the fraction of items in valid structured responses. Accuracy within the strictly valid subset can be selective because the failed batches contain different texts; it is not a replacement for the full-corpus score.
+![Exact-model and family accuracy across five attributors and five trained classifiers, with dashed chance lines at 25% and 50%](figures/headline.png)
 
-| Qwen condition | Strict coverage | Exact within strictly valid items | Exact after brace closure, all 40 | Coverage after closure |
-|---|---:|---:|---:|---:|
-| Zero-shot | 10/40 (25%) | 1/10 (10%) | 10/40 (25%) | 40/40 (100%) |
-| Few-shot | 20/40 (50%) | 5/20 (25%) | 13/40 (32.5%) | 40/40 (100%) |
+## How the test worked
 
-Every other attributor has 40/40 strict coverage in both conditions. These strict scores measure source recognition together with format compliance; the closure diagnostic measures recoverable guesses under a rule chosen after inspecting failures.
+We drafted 25 fresh prompts on 2026-10-19 across five everyday tasks (explanations, summaries, emails, short Python functions, and opinion pieces) set in fictional places. Each older model answered all 25 once under fixed settings, yielding 60 training texts and 40 blind test texts.
 
-![Strict JSON scoring and unchanged guesses after one-brace closure](figures/format_diagnostic.png)
-
-Character classifiers use character sequences of length 3 to 5. The embedding classifier uses a frozen model's numeric text representations and trains a linear classifier. Macro-F1 averages the four class scores equally, accounting for both missed labels and false predictions. The 12-example baselines use exactly the examples and text caps given to few-shot attributors; the 60-example baselines have more labelled data. No settings are tuned on test accuracy.
-
-| Trained baseline | Training texts | Exact model | Family | Macro-F1 |
-|---|---:|---:|---:|---:|
-| Character | 60 | 37.5% | 60.0% | 0.338 |
-| Embedding | 60 | 35.0% | 65.0% | 0.297 |
-| Character | 12 | 40.0% | 62.5% | 0.386 |
-| Embedding | 12 | 25.0% | 50.0% | 0.161 |
-| Length only | 60 | 32.5% | 55.0% | 0.282 |
-
-Length alone scores 32.5%. GPT zero-shot scores 32.5% with a 50-word cap and 45.0% with a 400-word cap, using all 40 items in both conditions. Shorter texts stay unchanged. The raw and Mistral-paraphrased runs score 50.0% and 30.0%. Each view uses a new inference draw, so these differences include run-to-run variation and do not isolate a causal transformation effect. Paraphrase scoring measures recovery of the original source before rewriting, with no notice to the attributor that rewriting occurred; semantic fidelity is not independently scored. Identity removal changes 0/40 texts; it is an unchanged-input control here and leaves identity leakage untested.
-
-![Word caps and cue removal](figures/ablations.png)
-
-The original protocol specified resampling whole test prompts. Review found that the ten prompts and eight calls per attribution condition form one connected dependence component: the same prompt links four calls, and each call links five prompts. The headline chart therefore shows point scores without confidence whiskers. Tables retain central 95% ranges from 5,000 prompt resamples only as descriptive reweightings, with columns named `resample_low` and `resample_high`. Those ranges do not establish confidence coverage, significance or a model ranking.
-
-The [dependence audit](data/dependence_audit.json) and [deletion sensitivity table](data/deletion_sensitivity.csv) show the design and the effect of removing scored groups. GPT few-shot call scores range from 40% to 80%; deleting one prompt gives 63.9% to 72.2%, and deleting one call gives 65.7% to 71.4%. Deletion does not rerun a model with a different batch context, so these are also descriptive ranges.
-
-![Shared calls connect ten prompts; GPT few-shot scores vary across calls](figures/dependence_audit.png)
-
-Brier score is mean squared probability error, summed over the four candidates; lower is better. Decisions scores 0.833 zero-shot and 0.952 few-shot, worse than 0.750 for uniform probabilities on this corpus. The notebook shows calibration bins, confusion matrices, task scores and a training-label permutation diagnostic.
-
-Own-vendor exact-source accuracy is inconsistent: Muse scores 40% on its own vendor versus 35% on the other vendor zero-shot, then 30% versus 40% few-shot. After one-brace closure, Qwen scores 15% versus 35% zero-shot and 25% versus 40% few-shot. Each group has only 20 texts. The notebook also adjusts these contrasts for the family difference seen by Claude and GPT; the source-provider confounds still prevent a causal vendor claim.
-
-## Workflow
+Newer models read the 40 test texts in 8 blind batches of 5, with prompts hidden and candidate order shuffled, both from names alone and after 12 labelled examples from three training prompts trimmed to 100 words. Simple statistical classifiers ran on the same split using 3-to-5-letter patterns, Qwen3 Embedding 8B vectors, and reply length alone, since Qwen 2.5 72B tends to write much longer replies than Qwen 2.5 7B.
 
 ```mermaid
-flowchart TD
-    p[25 authored prompts across 5 tasks] --> split[15 training prompts and 10 held-out prompts]
-    split --> g[4 pinned older endpoints via OpenRouter<br/>100 fresh texts, one draw per request]
-    g --> tr[60 training texts<br/>12 fixed few-shot examples]
-    g --> te[40 held-out texts<br/>opaque IDs and shuffled candidate order]
-    tr --> base[Character, embedding and length classifiers]
-    tr --> few[3 examples per generator, capped at 100 words]
-    te --> attr[5 attributors, zero-shot and few-shot<br/>80 main requests<br/>8 batches per condition, 5 texts per batch]
-    few --> attr
-    te --> abl[Identity removal, formatting removal, 4 word caps<br/>40 Mistral paraphrases]
-    abl --> ap[Preselected GPT zero-shot and character baseline]
-    base --> score[Exact model and family scoring<br/>dependence audit, descriptive resampling, confusion, calibration]
-    attr --> score
-    ap --> score
-    score --> out[Cached requests, tables and PNG figures]
+flowchart LR
+    p["25 fresh prompts<br/>15 train, 10 test"] --> g["4 sources<br/>100 texts"]
+    g --> tr["60 train<br/>(12 examples)"] --> m["5 attributors x 2<br/>+ 5 classifiers"]
+    g --> te["40 blind test<br/>(8 batches of 5)"] --> m --> sc["External scoring<br/>exact, family, unreadable"]
+    te --> abl["GPT-6.1 checks<br/>repeats & edits"] --> sc
 ```
 
-The method section includes the full model call graph and the exact prompts. Calls are independent text inference requests; no attributor receives another attributor's answer or a test source label.
+Unreadable replies (broken JSON, missing IDs, or unlisted names) score wrong strictly and are tracked apart. Decisions returns four probabilities, graded with a Brier error score where 0 is perfect and uniform 25% guessing scores 0.75. Because batches mix five prompts across four batches each, all ten prompts are linked, so we report raw counts and repeats rather than standard confidence intervals.
 
-## Controls and limits
+### End-to-end worked example
 
-- All four sources get the same newly drafted prompt, temperature 0.7, seed and token cap. There is one response per source and prompt; none is excluded for content or length. No generated text hits the token cap.
-- The two families each have two source sizes: Llama 3.1 8B/70B and Qwen 2.5 7B/72B. DeepInfra serves both Llama sources and Qwen 72B; Phala serves Qwen 7B. Provider and quantisation are recorded, with fallbacks disabled. Provider differences can be attribution cues. Labels trust endpoint identities without independent verification of served weights.
-- Entire prompts are held out from classifier training and labelled examples. Task types recur across splits, so this does not measure transfer to a wholly new task.
-- Candidate order is shuffled, examples are fixed before collection, and batches contain five different prompts without fixed label counts. A new run with reversed candidate order differs on 16/40 GPT zero-shot guesses; an identical-order repeat differs on 13/40. This does not isolate a causal order effect. Single-item calls differ on 0/4 texts from one preselected prompt.
-- Decisions receives the shared attribution state, including a redundant generative JSON instruction, alongside its native choice questions. This request-format confound further limits comparisons of underlying models; a replication should remove the output-format instruction from native Decisions state.
-- Identity removal, formatting removal and four word caps use deterministic rules. Character results distinguish raw-trained deployment shift from retraining on the same transformation. Paraphrasing changes test texts only and can change meaning or code behavior.
-- The correct source is always among four candidates. There are no unknown sources, human-written texts, mixed-source edits or repeated generation seeds. Ten test prompts are too few for a stable general ranking.
+On `summary-4`, a ferry service report, Llama 3.1 70B wrote `s5a1eb5387dc2`, opening "Lumen Ferry Service Report for June: We operated 168 scheduled crossings..." with a bulleted recap. In batch 1, Claude Opus 5.5 without examples picked `Llama 3.1 70B` for its "redundant bulleted key statistics recap," earning an exact hit and 4 of 5 on the batch.
 
-![A concrete error with the true source and model answer](figures/error_example.png)
+Decisions put 46% probability on 8B and only 6% on the true 70B writer, getting the family right, the size wrong, and a Brier error of 1.26 (worse than uniform guessing). Qwen 3.6 27B answered all five items in the batch but dropped the closing `}`, scoring 0 of 5 strictly and 3 of 5 once repaired.
 
-## Fresh data and provenance
+<details>
+<summary>Models and settings</summary>
 
-The prompts and fictional source passages were drafted by GPT-based Codex (OpenAI) on 2026-10-19. The 100 source texts were generated fresh by the four older endpoints that day. Gold labels are the recorded endpoint identities, with no model judgement of the correct label. Original prompts are identical across source models. Source-attributor vendor overlap is intentional: proposal #14 asks whether a vendor's newer model recognises its own older models. This is an explicit difference from the repository's default separate-vendor advice for synthetic evaluation data.
+| Model | Pinned version | Host, call | Size, prec. | Settings | Role |
+|---|---|---|---|---|---|
+| Llama 3.1 8B | `meta-llama/llama-3.1-8b-instruct` | OR, DeepInfra | 8B, FP8 | T 0.7, top-p 1, seed 20261019, max 1100 | Small Llama |
+| Llama 3.1 70B | `meta-llama/llama-3.1-70b-instruct` | OR, DeepInfra | 70B, FP8 | As above | Large Llama |
+| Qwen 2.5 7B | `qwen/qwen-2.5-7b-instruct` | OR, Phala | 7B, n/r | As above | Small Qwen |
+| Qwen 2.5 72B | `qwen/qwen-2.5-72b-instruct` | OR, DeepInfra | 72B, FP8 | As above | Large Qwen |
+| Claude Opus 5.5 | `claude-opus-5-5` | Anthropic, `claude -p` | Unpub. | Effort low, no tools | Outside attr. |
+| GPT-6.1 | `gpt-6.1-sol` | OpenAI, `codex exec` | Unpub. | Reasoning low, no tools | Outside attr. |
+| Muse Wonder | `muse-wonder-full-1.0` | Meta, `muse exec` | Unpub. | Reasoning low, 1 step | Meta attr. |
+| Qwen 3.6 27B | `qwen/qwen3.6-27b` (`...-20260422`) | OR, Chutes | 27B, FP8 | T 0, no reasoning, max 2400 | Alibaba attr. |
+| Decisions | `openai/gpt-6-luna-decisions-20261006` | OR, OpenAI | Unpub. | Defaults | Prob. attr. |
+| Qwen3 Emb. 8B | `qwen/qwen3-embedding-8b` | OR, Nebius | 8B, n/r | 512 dims | Emb. baseline |
+| Mistral Small 3.2 | `mistralai/mistral-small-3.2-24b-instruct` (`...-2506`) | OR, DeepInfra | 24B, FP8 | T 0, max 1400 | Rewriter |
 
-[Date provenance](data/date_provenance.json) records each model's documented cutoff or release with its source, including cases where only a release month or API release is known. [Item creation dates](data/item_creation_dates.csv) record exact collection timestamps per generated text. Fresh collection avoids published labelled chat logs, but cannot rule out similar wording in training data or an unannounced endpoint update. Authored prompts and code use the repository's MIT licence; the corpus contains only synthetic scenarios and model outputs.
+OR = OpenRouter (pinned to one provider, fallback off, except Decisions); n/r = not reported; FP8 = reduced precision. Slugs without dates had no dated snapshot.
 
-## Spend and evidence
+</details>
 
-Reported OpenRouter charges: $0.04233. 5 transport attempts have no reported cost; estimated reservations for all OpenRouter attempts total $0.9963. Reservations are collection heuristics, not guaranteed charge bounds; the configured $10 limit applies to estimates. Claude reports a separate $0.7797 list-price equivalent. Codex and Muse use subscriptions whose incremental dollar charges are not exposed. The cache has 300 cached request entries, including repeat identifiers: 292 used by the final analysis and 8 retained development requests. The eight development requests used an early identity-removal rule that changed line breaks even when no cue was present. The corrected rule leaves those inputs unchanged and reuses the raw-response cache. The charge sum includes every reported charge; the five failed attempts remain unpriced. [Spend](data/spend.json) records token usage and counts, and [request usage](data/request_usage.csv) links every request to its analysis stage; subscription equivalents are not added to API charges.
+## Results and visuals
 
-The frozen [protocol](data/protocol.json), [full-request cache](data/cache_requests.jsonl), [raw corpus](data/corpus.csv), [batch manifest](data/batch_manifest.json), [metrics](data/metrics.csv) and [validation](data/validation.json) are committed. Raw responses are cached before parsing. Account identifiers in HTTP error envelopes are redacted; request payloads and model content are retained. The [hash manifest](data/manifest.json) detects changes to stored evidence before replay. Its text hashes normalise CRLF/LF record endings for Git portability; escaped newlines and spaces inside cached JSON strings are preserved. [Collection environment](data/collection_environment.json) and [analysis environment](data/environment.json) record versions.
+| Method | Exact (names) | Exact (ex.) | Family (names) | Family (ex.) | Unreadable |
+|---|---:|---:|---:|---:|---:|
+| Claude Opus 5.5 | 25/40 (62.5%) | 26/40 (65.0%) | 36/40 (90.0%) | 38/40 (95.0%) | 0 / 0 |
+| GPT-6.1 | 20/40 (50.0%) | **27/40 (67.5%)** | 34/40 (85.0%) | 35/40 (87.5%) | 0 / 0 |
+| Muse Wonder | 15/40 (37.5%) | 14/40 (35.0%) | 23/40 (57.5%) | 26/40 (65.0%) | 0 / 0 |
+| Qwen 3.6 27B (strict) | 1/40 (2.5%) | 5/40 (12.5%) | 5/40 (12.5%) | 8/40 (20.0%) | 30 / 20 |
+| Qwen 3.6 27B (repaired) | 10/40 (25.0%) | 13/40 (32.5%) | 24/40 (60.0%) | 22/40 (55.0%) | 0 / 0 |
+| Decisions | 11/40 (27.5%) | 12/40 (30.0%) | 20/40 (50.0%) | 23/40 (57.5%) | 0 / 0 |
+| Letter-seq. (12 / 60) | | 16/40 / 15/40 | | 25/40 / 24/40 | |
+| Embedding (12 / 60) | | 10/40 / 14/40 | | 20/40 / 26/40 | |
+| Length only (60) | | 13/40 (32.5%) | | 22/40 (55.0%) | |
 
-The [review audit](data/review_audit.json) checks all 100 raw source responses, all 400 main attribution items and all 15 metric rows. It independently counts exact accuracy, family accuracy and macro-F1, recalculates both calibration conditions, and verifies raw source identities, transmitted test texts and exact training-only examples. Scoring fixtures include invalid guesses and repeated item IDs across draws. The review changes interpretation and diagnostics; it preserves the original protocol, model responses and primary point scores.
+Examples lifted GPT-6.1 by 7 texts, well past its 2-text repeat swing, while Claude, Muse Wonder, and Decisions moved by one text each. The 60-text letter-pattern classifier beat shuffled labels, yet it latched onto prompt quirks like `00g` from a parcel-weight training text that rarely recur on new topics.
 
-## How to run
+![Ten confusion grids by attributor and condition, true source on rows and predicted source on columns](figures/confusion.png)
 
-Use Python 3.13.5, change to this notebook's folder and run with the pinned replay dependencies:
+Almost all of Claude's and GPT-6.1's guesses land inside the right family squares: with examples, 12 of Claude's 14 misses and 8 of GPT-6.1's 13 misses still named the right company. Both judges handled Qwen's sizes evenly while skewing toward 8B on Llama 70B. Even after adjusting for Qwen being easier overall, neither Muse Wonder nor repaired Qwen 3.6 showed an own-company edge.
+
+![Exact accuracy vs word limit and across raw, identity-removed, formatting-removed and Mistral-reworded texts](figures/ablations.png)
+
+Reversing the candidate list shifted 16 of 40 names-only guesses for GPT-6.1, though overall accuracy stayed close to 50% across repeats and reorders. Dropping any single prompt barely moved its with-examples score.
+
+Editing the texts showed that phrasing matters more than formatting. Stripping Markdown left GPT-6.1 nearly unchanged at 19 of 40 exact, whereas trimming replies to 50 words dropped it to 13 of 40. Neutral rewrites by Mistral Small 3.2 pushed it down to 12 of 40 exact and below chance on family, though rewriting can also add Mistral's own style.
+
+## Where it went wrong
+
+Stylized long replies were easy wins. Qwen 2.5 72B's 658-word parallax lesson (`se0f6e5af7319`, from `explain-5`), with numbered step headings and LaTeX math, was spotted in 8 of 10 model runs and by all five classifiers.
+
+Harder cases show why Llama 3.1 70B kept getting downgraded to 8B. Its reading-club piece (`sda5a641620a4`) got zero exact hits because every text judge with examples blamed minor logic slips on 8B; Claude noted "Logical slip: 'every 12 months' for twelve members." Its parallax lesson (`s8a6d30598fa4`) called 11.5 km "remarkably close" to 10 km and was labelled 8B on all four Claude and GPT-6.1 runs.
+
+Across all rationales, 17 of the 21 times Claude and GPT-6.1 mislabelled 70B as 8B they blamed an error, weak reasoning, or simple writing, versus none of their 27 "70B" reasons. The mirror error hit `sbd68f32778c1`, a crisp 56-word ferry summary by Llama 3.1 8B that got zero exact hits because judges mistook its clean brevity for a larger model.
+
+![Llama 3.1 70B function stable_unique_last beside Mistral's rewrite keep_last_occurrences; GPT chose Qwen 2.5 7B for both](figures/error_example.png)
+
+Short code exposed unreliable explanations too. Llama 3.1 70B's Python function `stable_unique_last` (`s19deb0aa75af`, `code-4`) was named only by GPT-6.1 with examples; all nine other guesses picked Qwen, and GPT-6.1 without examples picked Qwen 2.5 7B on both the original and Mistral's rewrite (`keep_last_occurrences`). Claude claimed "Buggy implementation with incorrect doctest outputs," yet tracing the code by hand shows the outputs match.
+
+![Qwen 3.6 27B exact accuracy under strict JSON scoring vs after adding one missing brace](figures/format_diagnostic.png)
+
+Two technical failures stood apart from writing style. Adding one missing `}` to Qwen 3.6 27B's broken replies after seeing the first results revealed its real near-chance score without making it competitive.
+
+Decisions failed on calibration instead, scoring worse than uniform guessing on probability error (Brier 0.833 without examples and 0.952 with examples, versus 0.750 for guessing evenly). With examples it picked Qwen on 37 of 40 texts, never picked Llama 3.1 8B, and got only 2 of 6 right where its top confidence averaged about 88%.
+
+## Takeaways and limitations
+
+What the evidence supports:
+
+- Use a strong newer model with matched examples to screen model family (Llama 3.1 versus Qwen 2.5).
+- Do not accuse a host of serving a smaller size from one reply; use a flag to inspect logs or gather more samples.
+- Separate unreadable replies from wrong answers before ranking models, ignore Decisions' raw probabilities here, and repeat checks before acting.
+
+Limitations (the frozen plan and later additions live in [`data/PROTOCOL.md`](data/PROTOCOL.md)):
+
+- Only 10 held-out prompts (40 texts) were tested, with no human writing, unknown models, or "none of these" option, and five-item batches link all ten prompts.
+- Labels trust OpenRouter to serve the advertised models: Qwen 2.5 7B came from Phala with unreported precision, while the others came from DeepInfra in reduced precision.
+- Command-line tools add hidden prompts, Decisions received the JSON instruction, examples were capped at 100 words, Codex drafted the prompts, and Mistral rewrites were unaudited.
+- The brace repair, repeat check, and uncertainty update were added after seeing the first results on a smaller version of an originally planned 8-model, 120-prompt study.
+
+## Reproducing and further reading
+
+All code and outputs live in [`13_older_model_attribution.ipynb`](13_older_model_attribution.ipynb). Replay offline from saved caches with no API calls (Python 3.13.5):
 
 ```powershell
 python -m pip install -r requirements-replay.txt
-python -m nbconvert --to notebook --execute --inplace 13_older_model_attribution.ipynb
+jupyter nbconvert --to notebook --execute --inplace 13_older_model_attribution.ipynb
 ```
 
-Default execution is strict offline replay. It needs neither an API key nor a logged-in CLI and fails on a cache miss. All outputs were executed top to bottom; the final replay made zero new model calls. If Jupyter executables are on `PATH`, `jupyter nbconvert` is equivalent.
+Live runs need `NB_LIVE=1`, `OPENROUTER_API_KEY`, and signed-in `claude`, `codex`, and `muse` command-line tools. Collection on 2026-10-19 cached 300 requests, spending USD 0.0423 on OpenRouter; Claude Opus 5.5 (USD 0.78 list-price equivalent), GPT-6.1, and Muse Wonder ran on subscriptions ([`data/spend.json`](data/spend.json)).
 
-To collect missing requests in a separate copy, set `NB_LIVE=1`, provide `OPENROUTER_API_KEY` and authenticated `claude`, `codex` and `muse` CLIs, and revise the frozen protocol and size knobs together. The top configuration limits prompts, sources, attributors, examples, workers, new calls and OpenRouter reservations. Keep this committed run intact. The last notebook section lists follow-ups and further reading, checked on 2026-10-19.
+Next steps: pool 20 to 50 replies per host to see whether size guesses stabilize, scale to 100 single-text prompts with repeats and matched providers, and include human text or an unlisted model with a "none of these" choice.
+
+Further reading (checked 2026-10-19 and 2026-10-28):
+
+- [Idiosyncrasies in Large Language Models](https://arxiv.org/abs/2502.12150) (Sun et al., 2025). Names which of five chat models from different companies wrote a reply.
+- [Whose LLM is it Anyway? Linguistic Comparison and LLM Attribution for GPT-3.5, GPT-4 and Bard](https://arxiv.org/abs/2402.14533) (Rosenfeld and Lazebnik, 2024). Style classifier on vocabulary, grammar and sentiment.
+- [Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models](https://arxiv.org/abs/2506.05176) (Zhang et al., 2025). The model behind the embedding baseline.
+- [On Calibration of Modern Neural Networks](https://arxiv.org/abs/1706.04599) (Guo et al., 2017). Why probabilities need calibration checks, as Decisions' did here.

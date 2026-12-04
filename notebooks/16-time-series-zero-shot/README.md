@@ -1,114 +1,154 @@
-# Zero-shot time-series forecasting on six fresh series
+# Can a pretrained model forecast a new series without being fitted to it?
 
-An electricity planner needs next week's demand before it happens. A traffic analyst needs to know whether tomorrow's page views will exceed the usual pattern. Repeating a recent cycle is cheap; fitting a separate model to every series takes work. A pretrained model might remove that fitting step, but a missed change or an overconfident interval still leads to a bad decision.
+A forecast predicts a number before it happens, such as Ontario's electricity demand tomorrow at 5 p.m., next week's Wikipedia traffic, or next month's USD/CAD exchange rate. Planners rely on forecasts to schedule power plants, size servers, and manage currency risk. Guessing too high wastes capacity, guessing too low risks shortages, and an overly narrow range leaves too little in reserve.
 
-The obvious test, an old public benchmark, may reuse data that helped train the model. A few overlapping forecast windows can also make the evidence look larger than it is. This experiment freezes recent targets after public weight availability, uses the same history for every method, and compares errors within each series before averaging across units.
+Picture a town with a steady weekly rhythm that used 100 units of electricity last Tuesday at 6 p.m. Copying 100 for next Tuesday is called **seasonal naive**, meaning you repeat the last full cycle, and it is hard to beat when routines repeat. Now suppose last Tuesday fell during a heat wave at 130 units, while this week is mild at 100. Seasonal naive copies the old spike and misses by 30 units.
 
-The question is whether seven hosted forecasting families beat five seasonal or fitted baselines on six series. There are 112 rolling origins (20 per series except 12 for USD/CAD), 512 or 2,048 past observations, and two horizon prefixes: 24/168 hourly steps or 7/28 daily observation steps. Targets are August 20 to October 17, 2026.
+Two approaches try to do better. Traditional statistical methods fit an equation to the town's own history, needing per-series setup and seeing only one series. Newer **pretrained forecasting models** are trained once on large collections of other series, then given the town's recent numbers to predict **zero-shot**, with no fitting at all.
 
-Chronos-2 had 0.860 relative MAE (14.0% less error than seasonal naive) at 512 observations; the best baseline, AutoETS, had 0.961. Chronos-2's nominal 80% interval coverage averaged 67.4% across series and horizons. The main caveat is the six-series sample with overlapping origins. Hosted revision and training-data lineage are also unverified, so this measures the cached endpoints.
+Most methods also return an **80% interval**, a range meant to hold the true value four times out of five; how often actual outcomes land inside it is its **coverage**. For a fair test, every target must occur after each model's weights were published, ruling out memory.
 
-## Results
+[![Interactive explainer: Forecasting next week's electricity use](https://k-sandhu.github.io/visual-explainer-skills/examples/16-time-series-zero-shot/thumb.jpg)](https://k-sandhu.github.io/visual-explainer-skills/view.html?ex=16-time-series-zero-shot)
 
-Relative MAE is a method's held-out mean absolute error divided by seasonal naive's error on the same series, origins and horizon. Below 1 is better than repeating the last seasonal cycle. Each series and each horizon receives equal weight. The 2,048 condition omits two unsupported families.
+*Click the image to open the [interactive visual explainer](https://k-sandhu.github.io/visual-explainer-skills/view.html?ex=16-time-series-zero-shot): A grid planner needs next week's power demand. Guess it yourself, then see whether models trained on other data beat simply copying last week.*
 
-| Method | Relative MAE, 512 inputs | Relative MAE, 2,048 inputs |
-|---|---:|---:|
-| Chronos-2 | 0.860 | 0.844 |
-| Moirai 2 | 0.862 | 0.815 |
-| TiRex-2 | 0.869 | 0.835 |
-| Toto 2 | 0.871 | 0.841 |
-| TimesFM 2.5 | 0.911 | 0.869 |
-| AutoETS | 0.961 | 0.900 |
-| Seasonal naive | 1.000 | 1.000 |
-| AutoARIMA | 1.002 | 0.954 |
-| Theta | 1.086 | 0.932 |
-| Lag boosting | 1.150 | 1.304 |
-| TTM R3 | 1.258 | Not served |
-| Lag-Llama | 1.334 | Not served |
+## The question and headline results
 
-![Point error with whole-series bootstrap intervals](figures/headline.png)
+Given only recent numbers, do pretrained models beat seasonal naive and standard fitted methods an hour to a week ahead, or one to four weeks ahead for daily data, and do their 80% intervals cover about 80% of outcomes?
 
-Chronos-2's 95% whole-series resampling interval at 512 inputs is 0.748 to 0.974. It describes variation among these six series; it does not correct for selecting the best method after evaluation. The paired difference from AutoETS is -0.101, with a descriptive 95% interval from -0.233 to 0.015. That interval spans zero, so this sample does not establish an advantage over AutoETS.
+We tested seven pretrained models and five standard methods across six public series and 112 starting points. All 1,344 hosted forecasts and 1,120 local forecasts returned cleanly with zero unreadable replies, after 24 automatic retries for dropped connections. Error is measured with **relative MAE**, a method's average error divided by seasonal naive's error on the same forecasts, where 1.000 ties seasonal naive and lower is better.
 
-![Relative error for each series](figures/by_series.png)
+- Four pretrained models tied for first at 512 past values: Chronos-2 at 0.860, Moirai 2 at 0.862, TiRex-2 at 0.869, and Toto 2 at 0.871. Separated by just 0.011, they cannot be ranked here.
+- AutoETS led fitted methods at 0.961, trailing Chronos-2 by 0.101 on average. Across only six series, that lead is not established, since a 95% resampled range runs from 0.233 lower error to 0.015 higher.
+- Gains split by series: the top four cut error by roughly a third on Ontario power demand while every fitted method lost, yet all four lost to seasonal naive on AI views and the USD/CAD rate. Older pretrained baselines, TTM R3 and Lag-Llama, lost overall.
+- All four leaders drew narrow 80% intervals covering 65.5% to 70.1% of outcomes, and TimesFM 2.5's hosted intervals were unusable because its 10th percentile sat above its 20th at every step.
 
-Coverage is the fraction of actual values inside the 10th-to-90th-percentile interval. The target is 80%; wider intervals are penalized by the nine-quantile loss. The provider returned quantiles for every hosted family, including TTM R3, but does not expose how each wrapper constructs them.
+For a grid planner, handing three weeks of Ontario power history to any top-four model cut error by roughly a third with no fitting, though the planner would still need to widen the 80% interval, which missed 21% to 31% of Ontario hours. The main caveat is scope: six hand-picked series over two months with heavily overlapping windows cannot settle a universal ranking, and the host does not report exact weight revisions.
 
-![Interval coverage and quantile loss](figures/intervals.png)
+![Relative MAE with 512 past values for all twelve methods, sorted from Chronos-2 to Lag-Llama](figures/headline.png)
 
-At 2026-09-17, Chronos-2's wiki_ai forecast had MAE 4827.627, against 2901.607 for seasonal naive (1.66 times the error). This is the winner's worst individual long-horizon ratio, selected after scoring.
+Blue bars show pretrained models and grey bars show traditional methods; bars left of 1.0 beat seasonal naive. Black whiskers mark a 95% range estimated by resampling the six series, overlapping widely across the top four models and AutoETS.
 
-![A concrete forecast failure](figures/error_example.png)
+## How the test worked
 
-TimesFM 2.5 returned a 10th percentile above its 20th percentile at all 23,072 forecast steps across both contexts. Its raw-label 80% coverage was 21.0%. This is an inconsistent hosted quantile contract; the native model's interval quality cannot be inferred from this endpoint result. Fitted baselines use the point forecast as a median approximation in the nine-quantile score, which can also introduce crossings for asymmetric intervals.
+Six public series were frozen on October 19, 2026: Ontario hourly electricity demand from IESO, Toronto hourly temperature and wind from Open-Meteo, daily English Wikipedia views for "Toronto" and "Artificial intelligence" from Wikimedia, and daily Bank of Canada USD/CAD rates. All 4,405 target points fall at least 49 days after the latest public weights, TiRex-2 on July 2, 2026.
 
-![An inconsistent raw TimesFM quantile curve](figures/quantile_anomaly.png)
-
-## Workflow
+Each method saw only 512 or 2,048 recent numbers, with TTM R3 and Lag-Llama limited to 512 by the host, and received no calendar dates, holidays, or weather inputs. Starting points were spaced one to nearly three days apart, so long forecasts of 168 hours or 28 daily steps overlap heavily; methods were scored at both short and long horizons.
 
 ```mermaid
-flowchart LR
-    A[6 public series<br/>29040 frozen observations] --> B[Targets Aug 20 to Oct 17<br/>112 origins, 12 to 20 per series]
-    B --> C[224 history conditions<br/>512 or 2048 past values]
-    C --> D[7 hosted model families<br/>1344 separate forecast requests]
-    C --> E[5 local baselines<br/>1120 fitted or seasonal forecasts]
-    D --> F[Cache full requests and raw responses]
+flowchart TD
+    A["6 frozen series (29,040 values)"] --> B["112 origins (Aug 20 to Oct 17, 2026)"]
+    B --> C["224 histories (512 & 2,048 steps)"]
+    C --> D["7 pretrained models on TSFM.ai<br/>1,344 forecasts (0 unreadable; 24 retries)"]
+    C --> E["5 local baselines<br/>1,120 forecasts (0 unreadable)"]
+    D --> F["Score short & long horizons<br/>relative MAE, 80% coverage, WQL"]
     E --> F
-    F --> G[Score 2 horizon prefixes<br/>point errors and 80% intervals]
-    G --> H[Series-level comparison<br/>figures, failures and spend]
 ```
 
-Each rolling origin is a separate single-input forecast request inside `/v1/forecast/batch`. Histories from later origins are never extra inputs to earlier forecasts. A single maximum-horizon forecast is scored at two prefixes; a separate short-horizon call could differ. No future covariates or start timestamps are sent. The cadence is hourly or daily; USD/CAD's daily hint means a published observation step, without filling weekends or holidays.
+Scores are averaged equally across the six series. Alongside **relative MAE**, each method outputs nine percentiles from 10% to 90%: the outer two form the 80% interval checked for **coverage**, while **weighted quantile loss (WQL)** scores all nine together scaled by series size, so lower is better and overly wide bands are penalized.
 
-The fitted baselines are AutoETS (automatic error/trend, additive seasonality), bounded AutoARIMA (up to 20 candidate models), Theta with additive decomposition, and recursive gradient boosting on lagged observations. Seasonal naive repeats a 168-step demand cycle, 24-step weather cycle, seven-step page-view cycle or five-observation exchange-rate cycle. All settings are fixed before scoring.
+Take one worked example, starting at midnight on August 20, 2026 at `ontario_demand_5544_512`. In the first hour, actual demand was 14,820 MW: Chronos-2 predicted 14,917 MW, while seasonal naive copied 15,873 MW from a hotter week. Over the full week, Chronos-2 cut average error from 1,561 MW down to 980 MW, a relative MAE of 0.628, and covered 140 of the 168 hours.
 
-## Data and models
+<details>
+<summary>Models and settings</summary>
 
-The frozen input table has 29,040 observations; 4,405 distinct observations appear as test targets. Electricity demand is from IESO, weather reanalysis/analysis from Open-Meteo, human page views from Wikimedia, and USD/CAD from the Bank of Canada. [The manifest](data/data_manifest.json) records URLs, hashes, clocks, retrieval dates and licences; [attribution](data/ATTRIBUTION.md) preserves source notices. Weather is reconstructed analysis, not a station observation. Exchange-rate horizons count published observations. No missing values are filled or clipped.
+Seven pretrained models ran on [TSFM.ai](https://tsfm.ai/pricing)'s HTTP batch API (newest checkpoint listed per family on October 19, 2026; revisions cannot be pinned, so `ref.` records the public Hugging Face commit in [`data/model_provenance.json`](data/model_provenance.json)).
 
-Public availability bounds below precede the target window. Training cutoffs are not consistently published. Most bounds conservatively use the last public repository modification; TiRex-2 uses the actual July 2 weight commit because its October edit concerns other files; TTM R3 uses IBM's later March 31 public announcement. Official release evidence is recorded alongside the repository dates. [Provenance](data/model_provenance.json) records immutable Hugging Face revisions, licence sources and the selected weight hash. The API cannot be pinned to those revisions.
+| Model | Version (`ref.`) | Size, licence | Context | Why included |
+|---|---|---|---|---|
+| Chronos-2 | `amazon/chronos-2` (`29ec376`) | Unrecorded; Apache 2.0 | 512, 2,048 | Newest Chronos |
+| Moirai 2 | `Salesforce/moirai-2.0-R-small` (`30f43ff`) | Small; CC BY-NC 4.0 | 512, 2,048 | Only Moirai 2.0 |
+| TiRex-2 | `NX-AI/TiRex-2` (`30788a3`) | Unrecorded; Apache 2.0 | 512, 2,048 | Newest weights (July 2, 2026) |
+| Toto 2 | `Datadog/Toto-2.0-2.5B` (`51a2812`) | 2.5B; Apache 2.0 | 512, 2,048 | Largest Toto 2.0 |
+| TimesFM 2.5 | `google/timesfm-2.5-200m-pytorch` (`1d95242`) | 200M; Apache 2.0 | 512, 2,048 | Newest TimesFM |
+| TTM R3 | `ibm-research/ttm-r3` (`aca5d49`) | Unrecorded; CC BY-NC-SA 4.0 | 512 (limit) | Newest TTM |
+| Lag-Llama | `time-series-foundation-models/Lag-Llama` (`72dcfc2`) | Unrecorded; Apache 2.0 | 512 (limit 1,024) | Oldest baseline (2024) |
 
-| Hosted family | Public availability bound | Weight licence |
-|---|---|---|
-| [Chronos-2](https://huggingface.co/amazon/chronos-2) | 2026-06-05 | apache-2.0 |
-| [TimesFM 2.5](https://huggingface.co/google/timesfm-2.5-200m-pytorch) | 2025-10-02 | apache-2.0 |
-| [Moirai 2](https://huggingface.co/Salesforce/moirai-2.0-R-small) | 2026-01-29 | cc-by-nc-4.0 |
-| [TiRex-2](https://huggingface.co/NX-AI/TiRex-2) | 2026-07-02 | apache-2.0 |
-| [Toto 2](https://huggingface.co/Datadog/Toto-2.0-2.5B) | 2026-06-04 | apache-2.0 |
-| [TTM R3](https://huggingface.co/ibm-research/ttm-r3) | 2026-03-31 | cc-by-nc-sa-4.0 |
-| [Lag-Llama](https://huggingface.co/time-series-foundation-models/Lag-Llama) | 2024-05-14 | apache-2.0 |
+Five local baselines ran on a Windows PC (Intel CPU, 22 logical cores): Seasonal naive (repeat last cycle: 168 h, 24 h, 7 d, or 5 business days; <0.001 s), AutoETS (`statsforecast` `"ZZA"`, 0.570 s), AutoARIMA (`statsforecast`, max 20 candidates, 0.419 s; hit cap 152 times with convergence warnings on all fits), Theta (`statsforecast` additive season, 0.049 s), and Lag boosting (`scikit-learn` trees, 100 rounds, seed 1601, 0.161 s, no intervals).
 
-Moirai 2 and TTM R3 are used for noncommercial research; no weights are redistributed. TimesFM 3 was absent from the hosted catalog. This implements [proposal #13](https://github.com/k-sandhu/experiment-notebooks/issues/13) with hosted models, wind instead of air quality, and no optional general-purpose LLM arm. Local foundation-model setup, GPU memory and hardware comparisons are outside the measured results.
+</details>
 
-## Context, latency and limits
+## Results and visuals
 
-Longer history lowered error for 5/5 hosted families that support both lengths. Server latency excludes client network overhead; batch wall time includes network and queueing. The local baselines run on different hardware. These timings are operational evidence, not a controlled speed comparison.
+| Method | Kind | Rel. MAE (512) | Rel. MAE (2,048) | 80% cov. (512) | WQL (512) | Unreadable |
+|---|---|---:|---:|---:|---:|---:|
+| Chronos-2 | Pretrained | 0.860 | 0.844 | 67.4% | 0.120 | 0 |
+| Moirai 2 | Pretrained | 0.862 | 0.815 | 65.5% | 0.122 | 0 |
+| TiRex-2 | Pretrained | 0.869 | 0.835 | 68.3% | 0.123 | 0 |
+| Toto 2 | Pretrained | 0.871 | 0.841 | 70.1% | 0.122 | 0 |
+| TimesFM 2.5 | Pretrained | 0.911 | 0.869 | 21.0%* | 0.134* | 0 |
+| AutoETS | Fitted | 0.961 | 0.900 | 71.1% | 0.137 | 0 |
+| Seasonal naive | Reference | 1.000 | 1.000 | 81.6% | 0.151 | 0 |
+| AutoARIMA | Fitted | 1.002 | 0.954 | 73.2% | 0.145 | 0 |
+| Theta | Fitted | 1.086 | 0.932 | 83.4% | 0.190 | 0 |
+| Lag boosting | Fitted | 1.150 | 1.304 | n/a | n/a | 0 |
+| TTM R3 | Pretrained | 1.258 | not served | 54.7% | 0.176 | 0 |
+| Lag-Llama | Pretrained | 1.334 | not served | 78.1% | 0.163 | 0 |
 
-![History length and reported server latency](figures/context_latency.png)
+*TimesFM 2.5 had crossed quantiles at all 23,072 steps; Theta had 36 crossed steps.
 
-Origins overlap; the two weather series share a location; six hand-selected series do not estimate a population ranking. Data are frozen at their current vintage, which may differ from what was available at a historical origin. Event dates are recorded, but exact original publication times are not. Hosted revisions, training cutoffs, random seeds, hardware and interval wrappers are not independently verified. Freshness assumes the service serves the documented released checkpoints; an unreported update could invalidate it. Wider baseline searches, calendar features, or local pinned weights could change the comparison.
+Passing 2,048 past values helped every eligible pretrained model, lifting Moirai 2 to 0.815, and helped traditional statistical models just as much, trimming the best lead over AutoETS to 0.085; only Lag boosting worsened. Most hosted models replied in under a tenth of a second of server time, while Lag-Llama took nearly 22 seconds.
 
-## Spend and cached evidence
+![Heat map of 512-step relative MAE by method and series, blue below 1 and red above 1](figures/by_series.png)
 
-The run has 1,344 unique hosted forecast requests, 1368 experiment attempts and 9 probe requests. It made 177 experiment batch HTTP calls. There were 24 additional forecast attempts after connection failures; failed envelopes remain in the batch cache. No incomplete origin is dropped from the reported comparisons.
+Blue cells beat seasonal naive and red cells lose. Pretrained leaders shone on Ontario's repeating hourly demand, cutting error by roughly a third while every fitted method lost, and posted smaller gains on weather and Toronto views. On irregular AI views and USD/CAD, all four leaders lost to seasonal naive, while TTM R3's surprise 0.887 on USD/CAD turned out to be a fluke.
 
-The published rate was $0.25 per 1,000 forecast requests ([pricing](https://tsfm.ai/pricing), checked October 19, 2026). Account usage increased by $0.34425, consuming 1377 credits. The attempt-based estimate is $0.34425; the collection cap was $3. No top-up or subscription was activated. The account reports usage cost; this is not a paid-invoice confirmation. Local baseline fit-and-predict wall time sums to 1147.9 seconds on the recorded machine.
+![Bar charts of 80% interval coverage against an 80% target line and mean quantile loss](figures/intervals.png)
 
-`data/cache_hosted/` contains full requests and selected raw responses; `data/batches/` preserves every batch response or transport failure, and per-request history links recovery attempts. `data/probes/` contains capability checks. `data/cache_baselines/` records full histories, settings, outputs, warnings and time. Caches are keyed by SHA-256 of the full request. `data/origins.csv` and `data/target_dates.csv` define the test set; score tables, [spend](data/spend.json), [run metadata](data/run_manifest.json) and [validation](data/validation.json) are committed alongside the plots.
+The top four pretrained models posted the best quantile loss, yet their 80% intervals covered only 65.5% to 70.1% of outcomes and tightened further on longer horizons. Seasonal naive, Lag-Llama, and Theta approached 80% coverage only with very wide bands: in the Ontario example, Theta averaged 15,428 MW wide against Chronos-2's 3,250 MW, hurting its quantile loss.
 
-## How to run
+## Where it went wrong
 
-From this notebook's folder, create a Python 3.13 environment and run:
+On a typical cyclic week like `ontario_demand_6398_512`, Chronos-2 beat seasonal naive with 646 versus 834 MW average error and won 16 of 20 Ontario starting points, while AutoETS and AutoARIMA missed by over 2,400 MW. Four cases show where the models failed.
+
+### Sudden drop in power demand
+
+On `ontario_demand_6201_512`, Chronos-2's worst Ontario week with a relative MAE of 1.252, the model kept forecasting afternoon peaks above 19,000 MW while cooler weather pulled actual peaks down to 15,764 MW. More than half the week fell below its 10th percentile, leaving coverage at 44%.
+
+### Sudden jump in page views
+
+Chronos-2's worst 512-step forecast came on AI Wikipedia views at `wiki_ai_2816_512`, with a relative MAE of 1.66. After daily traffic climbed from 11,839 to 18,940 views, Chronos-2 expected it to cool back toward 14,160, but views stayed high and spiked to 31,799 while seasonal naive copied the higher recent week.
+
+![Daily AI page views at origin wiki_ai_2816_512 showing actuals, Chronos-2, and seasonal naive](figures/error_example.png)
+
+### Lucky drift on the exchange rate
+
+TTM R3 beat seasonal naive at all 12 USD/CAD starting points, including `usd_cad_2411_512`, because its median drifted upward while Chronos-2 and TiRex-2 stayed flat and the real rate happened to climb. Because those starting points sat on consecutive business days, one rising spell was counted twelve times, and TTM R3's wide 0.178 CAD band hit 100% coverage without showing skill.
+
+### Scrambled percentiles on TimesFM 2.5
+
+At every forecasted step across the study, including `ontario_demand_5544_512`, TimesFM 2.5's hosted 10th percentile sat above its 20th. In the cached responses, its `mean` matched the 60th percentile instead of the 50th, pointing to a one-slot label shift on the server. Rescoring after the fact with `mean` improves TimesFM 2.5 from 0.911 to 0.886 at 512 steps, still behind the top four, and from 0.869 to 0.844 at 2,048 steps, tying Chronos-2.
+
+![TimesFM 2.5 nine reported quantiles for hour one of Ontario demand, with 0.1 above 0.2](figures/quantile_anomaly.png)
+
+## Takeaways and limitations
+
+What the evidence supports doing:
+
+- Use Chronos-2, Moirai 2, TiRex-2, or Toto 2 as a zero-shot baseline on hourly cyclic series, where they cut error by 19% to 36% versus seasonal naive with no fitting, and pass the longest history accepted.
+- Widen or calibrate 80% intervals before sizing reserves, and check that hosted percentiles stay in ascending order before trusting an API.
+- Avoid single-series pretrained models on news- or market-driven series, and skip TTM R3 and Lag-Llama as defaults.
+
+Limitations are logged in full in [`data/PROTOCOL.md`](data/PROTOCOL.md):
+
+- Six hand-picked series over two months are a case study, not a broad benchmark; both weather series share one city, and overlapping windows yield far fewer than 112 independent tests.
+- TSFM.ai hides exact weight revisions, hardware, and quantile mapping, and training cutoffs are unpublished, so the fresh-data check assumes published weights were served.
+- Methods saw only past numbers with no calendars, holidays, or weather, data frozen October 19, 2026 may contain revisions, and AutoARIMA hit its 20-model cap with convergence warnings on every fit.
+
+## Reproducing and further reading
+
+Full code, outputs, and caches live in [16_time_series_zero_shot.ipynb](16_time_series_zero_shot.ipynb) and [`data/PROTOCOL.md`](data/PROTOCOL.md). Replay offline from `data/` with no network calls or key using Python 3.13:
 
 ```bash
 python -m pip install -r requirements.txt
-python -m ipykernel install --user --name experiment-ts16 --display-name "Python (TS16)"
-python -m nbconvert --to notebook --execute --inplace 16_time_series_zero_shot.ipynb
+jupyter nbconvert --to notebook --execute --inplace 16_time_series_zero_shot.ipynb
 ```
 
-Default replay is offline and needs no key. The notebook rebuilds normalized values from the frozen raw sources, verifies hashes, replays forecasts, and recalculates scores and figures. Validation blocks all Requests HTTP operations and confirms zero attempts and identical derived results. Missing hosted caches stop with an error before any call.
+Live collection cost USD 0.34425 across 1,377 credits on [TSFM.ai](https://tsfm.ai/pricing), while local baselines ran at zero cost; live runs need `TS16_LIVE=1` and `TSFMAI_API_KEY`. Next steps: test 50 or more unrelated, non-overlapping series against AutoETS, calibrate intervals on held-out history tails, and run pinned local weights to isolate TimesFM 2.5's label shift.
 
-For new collection only, set `TS16_LIVE=1` and `TSFMAI_API_KEY`. Top-cell knobs control origins, models, context lengths, concurrency and the $3 cap. A smaller origin count can choose new origins and require new calls. Existing failures are not retried automatically: reconcile the account first, then explicitly use the recovery helper with smaller batches. Keep all request intents and caches. Fresh source collection is a separate opt-in helper and requires a new provenance/date check.
+Further reading (links checked on October 19, 2026):
 
-The notebook ends with five follow-up experiments tied to these results and five checked reading links.
+- [Forecasting: principles and practice, the forecaster's toolbox](https://otexts.com/fpp3/toolbox.html) (Hyndman and Athanasopoulos, 2021). Introduces seasonal naive forecasts, scaled errors and interval evaluation, the measures used here.
+- [Chronos-2: from univariate to universal forecasting](https://arxiv.org/abs/2510.15821) (Ansari et al., 2025). Describes Chronos-2's group attention and its use of richer inputs than the single-series requests sent here.
+- [TiRex-2: generalizing TiRex to multivariate data and streaming](https://arxiv.org/abs/2607.01204) (Podest et al., 2026). Describes the newest model in the set, whose July 2026 weight release is the latest date the target window had to follow.
+- [StatsForecast model reference](https://nixtlaverse.nixtla.io/statsforecast/src/core/models.html) (Nixtla, 2026). Documents the AutoETS, AutoARIMA and Theta implementations and their intervals.
