@@ -5,7 +5,7 @@ QUOTA_PATTERN = re.compile(r'usage\s+limit|hit\s+your\s+usage\s+limit|try\s+agai
 class CollectorQuotaStop(RuntimeError):pass
 class CollectorRateLimitStop(CollectorQuotaStop):pass
 collector_stop=threading.Event()
-CODEX_EXE=Path('C:/Users/sandh/AppData/Roaming/npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe')
+CODEX_EXE=Path(os.environ.get('CODEX_EXE') or shutil.which('codex.exe') or shutil.which('codex') or 'codex')
 CODEX_RUNTIME={}
 CLI_CWD=Path(ROOT.anchor)
 
@@ -127,7 +127,7 @@ print(json.dumps(out,ensure_ascii=False))
   assert not any((CLI_CWD/name).exists() for name in ['AGENTS.md','AGENTS.override.md','CLAUDE.md','MUSE.md']),'Unexpected instructions in neutral CLI cwd'
   runtime=codex_runtime() if backend=='codex' else None
   exe=str(CODEX_EXE) if backend=='codex' else (shutil.which(backend+'.cmd') or shutil.which(backend))
-  if backend=='muse' and not exe:exe='C:/Users/sandh/AppData/Local/Programs/muse/muse.cmd'
+  if backend=='muse' and not exe:exe=os.environ.get('MUSE_EXE') or 'muse'
   if not exe:raise RuntimeError('Pinned CLI executable unavailable: '+backend)
   env={k:v for k,v in os.environ.items() if k not in ('FORCE_COLOR',)};env['NO_COLOR']='1'
   if backend=='muse':
