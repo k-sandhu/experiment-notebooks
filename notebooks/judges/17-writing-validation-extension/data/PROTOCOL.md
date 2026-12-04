@@ -123,3 +123,11 @@ replay.
 README and notebook text rewritten for new readers. Counts added from existing files: concern types on flagged
 passages, passages with at least one or every judge raising a concern, the warning test's unchanged, lower and higher
 pairs, the per-draft strictness gap's range, and the kinds of unreadable replies. No code, output or figure changed.
+
+## Email redaction (2026-12-04)
+
+An inadvertently emitted personal email address in sampled notebook 15 drafts and two notebook 17 Claude Sonnet 5.5
+draft signatures was redacted across history to `redacted@example.com`. The affected request cache keys in
+[`cache_requests.jsonl`](cache_requests.jsonl) (17) and [`legacy/source_cache.jsonl`](legacy/source_cache.jsonl) (10),
+matching key references, [`legacy_provenance.json`](legacy_provenance.json) (updated `source_commit`
+`22838792` and file hashes), and [`manifest.json`](manifest.json) were updated without altering scores or model outputs.
