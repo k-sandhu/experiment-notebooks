@@ -133,10 +133,14 @@ judges rejected both answers in 223 of 360 comparisons. Formats that ask for rea
 to 101 of Granite's replies unreadable. Sol was at the ceiling on three of the four task families, so this exam
 cannot say much about harness changes for a judge that strong.
 
-## Experiments in progress
+### Does a rubric or checklist help a judge? (37)
 
-This experiment reuses notebook 33's exam unchanged to test how instructions change judge verdicts.
-
-- Structured instructions (37, [issue #98](https://github.com/k-sandhu/experiment-notebooks/issues/98)). Free-form
-  instructions against a general rubric, a checklist written for each item, and separate scoring of each checklist
-  question, with the hardest look at pairs where the worse answer is longer or more polished.
+[Notebook 37](37-structured-judging/) gave three judges notebook 33's 240 pairs under five sets of instructions: a
+bare "which is better?", notebook 33's prompt, a general rubric, a checklist Claude Opus 5.5 wrote for each task
+without seeing the answers, and separate scoring of each answer against that checklist. No structure measurably beat
+notebook 33's short prompt, whose key line is that correctness comes first. The rubric and checklist moved accuracy
+by -3.3 to +3.8 points, inside every interval, while separate scoring cost GPT-6.1 Sol 22 points and Granite 4.2 8B
+42, mostly because answers seen alone tied. GPT-6 Luna and Granite stayed at chance on long calculations whatever
+they were told, choosing by position, and Granite picked a wrong calculation that ended "The result was checked." in
+all 30 pairs where one was offered. As with notebook 33, 227 of the 240 pairs are a copy with one planted edit, so
+the result says little about answers that differ everywhere.
