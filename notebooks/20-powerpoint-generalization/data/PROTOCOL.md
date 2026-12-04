@@ -1,0 +1,61 @@
+# Protocol history: Notebook 20 (PowerPoint generalization)
+
+This file records the frozen experimental protocol, collection interruptions, provider outages, CLI versions, and spend accounting for `notebooks/20-powerpoint-generalization`.
+
+## 1. Frozen design (2026-10-22)
+
+- Protocol version: `ppt-generalization-1` (`data/protocol.json`, frozen `2026-10-22T15:42:55Z`).
+- Compiler version: `ppt-harness-2` (identical to Notebook 19's repaired compiler, preserved in `data/harness_at_freeze.py`).
+- Design: 12 fresh eight-slide briefs across 6 deck families (2 variants each: `board_decision`, `research_brief`, `training_lesson`, `product_launch`, `incident_review`, `community_campaign`) and 6 visual styles assigned cyclically (`(family + variant) % 6`).
+- Independent fixture author: `qwen/qwen3.5-397b-a17b` (canonical slug `qwen/qwen3.5-397b-a17b-20260216` via OpenRouter; 11 development/final calls, \$0.0893 reported cost). Numeric fixtures and revision arithmetic are deterministic Python code.
+- Producers (3): GPT 6.1 Sol (`gpt-6.1-sol` via `codex exec`), Claude Opus 5.5 (`claude-opus-5-5` via `claude -p`), Muse Wonder (`muse-wonder-full-1.0` via `muse exec`). Effort: `medium`, tools disabled, 600 s timeout, 75,000-character output cap.
+- Judges (3): GPT 6 Astra (`gpt-6-astra` via `codex exec`), Claude Opus 5.5 (`claude-opus-5-5` via `claude -p`), Muse Wonder (`muse-wonder-full-1.0` via `muse exec`). Screenshot-only evaluation (3 task-card images + 16 slide images) in both presentation orders (`reverse=False` and `reverse=True`).
+- Planned schedule: 6 image-reading controls, 72 draft calls, 144 revision calls (144 final decks across 4 conditions: `primitive_text`, `primitive_vision`, `helpers_text`, `helpers_vision`), and 288 matched pairs x 3 judges x 2 orders = 1,728 paired judgment records. Cumulative cap: 2,000 calls (`CONCURRENCY = 6`).
+- Failure policy: Invalid final decks lose to rendered decks and tie with other failed decks (recorded as `delivery` outcomes, not judge votes); quality-only sensitivity excludes delivery pairs. No semantic redraws or model retries. Incomplete judge panels stay missing and prevent a complete-study claim.
+
+## 2. Amendment 1: Evidence manifest scope (2026-10-22)
+
+- Stage: During draft collection, before paired judging.
+- Change: Restricted `data/manifest.json` to immutable inputs and collected outputs, excluding ignored process logs and derived CSV/JSON analysis tables.
+- Impact: Bookkeeping only. Prompts, frozen pairings, compiler, and failure policy unchanged.
+
+## 3. Interruption 1: Disk-space guard (2026-10-22)
+
+- Timestamp: `2026-10-22T17:05:51Z`.
+- Cause: Free space on `C:` fell to 0.22 GiB, triggering the frozen 1 GiB disk-space guard before launching new calls.
+- Completed at pause: 6/6 image controls (all passed), 72/72 drafts, 111/144 revisions (40 Claude, 31 GPT, 40 Muse, including 1 timed-out Muse revision on `00-board_decision-1/muse/primitive_vision/revision`, key `987eb01d106e9d9a598a1a9f2f892b7067f09ad487498ad6ce902d4133ed588f`), 0/1,728 paired judgments.
+- CLI versions at start: `codex-cli 0.160.1`, `claude 2.1.296 (Claude Code)`, `Muse Code 1.4.11 (1.4.11-R6667.1)`.
+- Cache SHA-256 at pause: `8c690754261ce69dbfe00b757a75f5288e768cb0b1201a30639900509811ebfc` (189 rows).
+
+## 4. Resume and Interruption 2: Muse subscription quota wall (2026-12-04)
+
+- Resumed on `2026-12-04` with ~138 GiB free on `C:` without modifying `data/harness_at_freeze.py`, prompts, pairings, or any previously cached response.
+- CLI versions at resume: `codex-cli 0.160.1` (unchanged), `claude 2.1.332 (Claude Code)`, `Muse Code 1.4.25 (1.4.25-R9361.1)`.
+- Langfuse tracing: `http://localhost:3300/api/public/health` timed out (service stopped during this run). Fresh traces can be backfilled with `D:\projects\langfuse\backfill\backfill_traces.py` once Langfuse is running.
+- Generation stage (`python harness.py collect --live`): Completed all 33 remaining revisions (8 Claude, 17 GPT, 8 Muse) with zero CLI errors and compiled/rendered all 144 final decks into `data/runs.json`:
+  - 137/144 final decks rendered cleanly (`ok`).
+  - 7/144 final decks failed delivery (`failed`):
+    - `00-board_decision-1` | Claude | `helpers_vision` (`016d06497541b54f`): `Element budget exceeded`
+    - `00-board_decision-1` | Claude | `primitive_vision` (`1ab614c571e0038b`): `Element budget exceeded`
+    - `00-board_decision-1` | Muse | `primitive_vision` (`cd5abfd3fb8098cf`): `timeout` (from 2026-10-22)
+    - `02-training_lesson-1` | GPT | `primitive_text` (`b00ad55896de59eb`): `Element budget exceeded`
+    - `04-incident_review-1` | Claude | `primitive_vision` (`2665db9a945039c1`): `Element budget exceeded`
+    - `05-community_campaign-0` | Claude | `helpers_text` (`66b8539e4e862fb4`): `Element budget exceeded`
+    - `05-community_campaign-0` | Claude | `primitive_vision` (`60cac3c8c502188f`): `Element budget exceeded`
+  - Pair schedule breakdown: 262/288 pairs have both decks rendered (1,572 live judge calls needed: 524 per judge) and 26/288 pairs involve at least one failed deck (156 delivery outcomes, 52 per judge slot).
+- Paired judging stage (`python harness.py judge-pairs --live`):
+  - Claude Opus 5.5 (`claude-opus-5-5`): 524/524 live judgments `ok`, 52 `delivery`, 0 `failed` (100% complete).
+  - GPT 6 Astra (`gpt-6-astra`): 524/524 live judgments `ok`, 52 `delivery`, 0 `failed` (100% complete).
+  - Muse Wonder (`muse-wonder-full-1.0`): 250/524 live judgments `ok`, 52 `delivery`, 274 `failed`:
+    - 1 call (`pair_id=b07820359ade6c48`, `reverse=True`, key `22779f52617956407786eee8709159e7bfce24dfbdfa0ff0ffd3143af45517ca`, collected `2026-12-04T17:10:03Z`) exited with return code 0 and empty stdout (`"\n"`).
+    - 273 calls starting at `2026-12-04T17:11:31Z` failed immediately (3-4 s) with a hard provider quota wall: `agent loop failed: model failed: API error 429: Subscription quota exhausted. Your usage window resets at 2026-12-04T21:03:44Z. (rate_limit_error)`.
+- Cache state saved at checkpoint:
+  - `data/cache.jsonl` SHA-256: `3f634ccf53a692775d866bbbe7ceaf38ee1f0f55cc34cad7a4e0eb420c478ef6` (1,794 rows total: 6 controls, 72 drafts, 144 revisions, 1,572 pair requests including the 273 Muse 429 quota rejections and 1 empty Muse response).
+  - Reported spend so far: Claude Opus 5.5 list-price equivalent \$193.71 (\$0.06 controls, \$25.86 generation, \$167.79 paired judging); Qwen3.5-397B-A17B OpenRouter fixture authoring \$0.0893 (11 calls). GPT and Muse dollar costs are not exposed by their CLIs.
+
+## 5. Next steps after quota reset (`2026-12-04T21:03:44Z`)
+
+Collection stopped cleanly at the Muse 429 quota wall and all completed artifacts are committed so no work is lost. Two paths remain for the owner/coordinator:
+
+1. Complete the 3-judge panel after `2026-12-04T21:03:44Z`: archive the 273 HTTP 429 quota-rejection rows out of `data/cache.jsonl` into an audit file (e.g. `data/muse_429_archive_20261204.jsonl`), keep the 1 non-quota empty Muse response as an honest failure, record the infrastructure-retry amendment here, re-run `python harness.py judge-pairs --live` and `python harness.py manifest`, then execute `20_powerpoint_generalization.ipynb` and write the full README/notebook narrative.
+2. Finalize without waiting for Muse quota reset: report the complete 2-judge panel (Claude Opus 5.5 + GPT 6 Astra, 1,152/1,152 complete) alongside the partial Muse Wonder panel (250/524 live judgments), noting the incomplete 3-judge panel prominently in the study summary and limitations as required by the frozen failure policy.
