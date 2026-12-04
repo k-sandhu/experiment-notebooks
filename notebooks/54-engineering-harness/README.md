@@ -1,667 +1,315 @@
-# Building an engineering agent harness in five steps
+# When does an agent harness improve engineering deliverables?
 
-A lab technician needs to pick a support for a small teaching fixture. The worksheet lists the things that will sit on the fixture, and the catalogue gives the load each support can carry. A useful calculation package tells the technician how much load the fixture will carry, which support meets the required margin, and where the values came from.
+A lab technician needs to pick a support for a small teaching fixture. A worksheet lists the loads sitting on the fixture, and a catalogue lists the capacity and price of each support. A useful calculation package states the total load, shows which support meets the required safety margin, and cites the exact worksheet rows the numbers came from.
 
-The decision has two parts. Someone has to work out the load, then compare that load against the catalogue. If the package lists only the selected part, the next person must redo the work to see whether it is suitable. A calculation and a short memo give the reviewer two ways to check the decision.
+The job has two parts. Someone has to find the governing inputs and work out the demand, then carry that decision into every file handed to the next person. If the package states only a part number, a reviewer has to redo the work from scratch to check whether the choice is safe. Delivering both a calculation and a short handoff memo gives the reviewer two documents that must agree.
 
-**Illustrative example.** Suppose the worksheet lists two loads of 60 N and 40 N. Together they impose 100 N. If the exercise calls for 10% extra capacity, the support needs to carry 110 N. A support rated for 105 N is too small, even though it carries the 100 N expected load.
+## An illustrative example
 
-Now suppose a new worksheet revises the second load from 40 N to 65 N. The old arithmetic still adds up, but the decision must now use 125 N and a capacity of 137.5 N. A reviewer who checks only whether the original sums are consistent will miss the change.
+Suppose a worksheet lists two loads of 60 N and 40 N. Together they impose 100 N. If the specification requires 10% extra capacity, the support must carry at least 110 N. A support rated for 105 N fails the requirement, even though it carries the 100 N expected load.
 
-One way to use a language model is to hand it the worksheet and ask for the completed package. We can also give it a calculator to check its own arithmetic, make the governing source rows easier to find, or give it feedback from a program that recalculates the demand directly from the worksheet. The inventory helps the model find the inputs. The calculator helps it work with inputs it has chosen. The independent checker can catch a calculation using the wrong ones.
+Now add one complication. A change order arrives and raises the second load from 40 N to 65 N. The old arithmetic still adds up on paper, and the old memo still sounds consistent, but the design now requires 125 N of demand and 137.5 N of capacity. A check that only verifies the old sums will miss the change; a revision that updates the calculation without withdrawing the old part in the memo leaves conflicting instructions on the floor.
 
-The software that passes the project materials to the model, handles tool results, and collects the package is the **agent harness**. We want to know which steps, if any, make a package more likely to survive review without avoidable work for a person.
+One way to use a language model on this work is to hand it the project files and ask directly for the finished package. Another way is to build software around the model, called an **agent harness**, that adds structured checks: a calculator for arithmetic, an inventory of which rows are signed and active, an independent program that solves the engineering rules from the project files, or a gate that refuses to compile a release unless the selected files match an approved list.
 
-### What the harness submitted
+Each extra step changes who does what. A calculator removes arithmetic slips on numbers the model already picked. An independent solver removes combinatorial search errors when constraints and routes interact. A file-authority gate blocks stale or draft documents before a release is written. None of those steps can rescue a mistake if the model chooses the wrong source number in an unstructured document with no approval register.
 
-This is the revised rail design reported by the harness. The calculation selected K-518,
-and the memo withdrew the original K-636. The drawing shows the system, the chosen catalogue
-specifications, the reported ratios, and whether the two saved files agree.
+## The question
 
-![Saved light-table rail design showing the new part, performance ratios, and withdrawal of the earlier selection](figures/submitted_fixture.png)
+When does adding a calculator, a source inventory, an independent solver, or an approval gate make an engineering assistant produce more acceptable packages, and where do those harness checks stop helping?
 
-[Calculation](data/revision_runs/fixture-01/verified/calculation.json) · [Memo](data/revision_runs/fixture-01/verified/memo.json)
+To test the boundary from simple worksheets up to multi-file CAD revisions and real public records, this study builds 89 original fictional engineering packets across structural, civil, electrical and mechanical work, plus 5 public municipal construction change orders. Across five language models (`Claude Sonnet 5.5`, `Claude Haiku 5.5`, `Claude Haiku 4.5`, `GPT-6.1 Terra` and `GPT-6 Luna`), paired runs compare direct or plain-review submissions against harness-assisted submissions on the exact same starting packets.
 
-## Question and study summary
+## Study summary
 
-When does giving an engineering assistant a calculator, a source inventory, or an independent check improve the package it submits? We created **89 original fictional projects** across structural, civil, electrical, and mechanical engineering. We graded 24 development cases, 12 signed-release cases, and 12 mid-job revision cases with separately saved calculation and memo files. Nine more cases add native CAD plans. A further 24 cases are reserved for compound-workflow evaluation, with one used to check the runner and retry mechanism.
+A submission **passes** only when the whole package is valid: every deliverable file parses cleanly, cites the governing source records, meets every engineering and budget constraint, and agrees across the drawing, calculation and memo. A reply that breaks the output schema or times out is counted as **unreadable**, separately from a **readable wrong** package that parses cleanly but misses an engineering, citation or consistency check.
 
-On the development cases, plain review, calculator-assisted review, and independent recalculation each passed **12/12** clean cases. The raw and inventory-assisted source conditions also passed **12/12** each. The only failed submission was a direct reply that gave a correct calculation and then put a paragraph before its JSON. **On the challenge, calculator review accepted **12/12** and evidence review accepted **12/12**. Every paired decision on package acceptance agreed.
+- On bounded calculation packs (12 clean development cases, 12 mixed-revision source cases, 12 signed-release challenge cases, 8 single-component change orders and 6 prescribed CAD layouts), Claude Sonnet 5.5 sat at a ceiling and passed every graded review both with and without extra checks (**50/50** across those review arms; its only miss was 1 direct-draft format error on `clean-circuit-01` where prose preceded valid JSON). On the 4 harder coupled-assembly revisions, independent verification nudged Sonnet 5.5 from **3/4 to 4/4**.
+- On 3 multi-route CAD network revisions requiring a native DXF drawing, calculation and memo, combinatorial search separated the harness sharply: plain/direct review failed most or all cases for four of the five models while solver assistance reached **3/3** for every model. Sonnet 5.5 rose from **0/3 to 3/3**, Haiku 5.5 from **1/3 to 3/3**, Haiku 4.5 from **0/3 to 3/3**, and GPT-6 Luna from **0/3 to 3/3** (**0/9 to 9/9** across all 9 CAD cases; GPT-6.1 Terra rose from **8/9 to 9/9**).
+- On 4 coordination cases with conflicting transmittals and 4 coupled three-service routing cases, splitting source selection from solver-owned compilation lifted Luna from **2/4 to 4/4** (coordination) and **1/4 to 4/4** (three-service), and Terra from **3/4 to 4/4** (three-service). The hash-bound approval gate blocked **20/20** seeded tampered, stale or draft attachment combinations.
+- On 5 real public municipal change orders with no issuer register, delegating arithmetic to a reconciliation worksheet gave no net gain: Terra passed **3/5** directly and **3/5** with the harness (gaining South Gate, losing Menasha by selecting the wrong price column, and missing Tracy's conditional approval in both arms; dropping strict citation matching leaves direct at 4/5 vs harness at 3/5). Luna passed **0/5** in both arms, writing correct headline prices directly while all 5 harness worksheets were blocked because it placed dollar amounts in source-ID fields.
 
-On revised single-component cases both reviews passed **8/8**. For the harder assemblies, plain review passed **3/4** and independent verification passed **4/4**. Switching to independent verification repaired 1 paired assembly outcomes and regressed 0.**
+In practice, an engineering harness pays off when the math or route search is hard and the governing inputs can be verified against a known schema or register. When authority and column meaning must be interpreted from messy documents without a register, the harness can stop malformed outputs from shipping, but accuracy still depends on the model choosing the right evidence. The main caveats are small case counts per pack (3 to 12 cases), single runs per condition, synthetic equations shared by the solver and reference on fictional packets, and analyst-prepared excerpts rather than full PDF parsing on the municipal orders.
 
-Acceptance requires the full package to pass. For instance, a submission that calculates the right load and cites an unsigned row counts as a readable wrong answer. A reply that mixes prose with the requested JSON counts as unreadable. Counting those separately matters because correcting output format and correcting engineering reasoning require different changes.
+### What a submitted release looks like
 
-The new CAD cases produced **6/6** in each review arm on prescribed layouts. On the graph-routing cases, plain review passed **0/3** and independent verification passed **3/3**.
+Below is a real revised light-table rail package produced by the harness on `fixture-01`. After the change order invalidated the earlier `K-636` rail, the revised calculation selected `K-518` and the memo withdrew `K-636`. The drawing renders the reported loads, catalogue specifications, governing ratios and cross-file agreement check directly from the saved JSON files.
 
-On the smaller-model replay, **Haiku 5.5** passed **6/9** direct and **7/9** with solver assistance. **Haiku 4.5** passed **4/9** direct and **9/9** with assistance.
+![Saved light-table rail design showing the new part K-518, performance ratios, and withdrawal of K-636](figures/submitted_fixture.png)
 
-The same CAD comparison gave **GPT-6.1 Terra** 8/9 direct and 9/9 assisted and **GPT-6 Luna** 0/9 direct and 9/9 assisted.
-
-On four new coordination packets, Terra passed 4/4 direct and 4/4 with solver-owned output and Luna passed 2/4 direct and 4/4 with solver-owned output.
-
-On the original three-service cases, Terra passed 3/4 direct and 4/4 with the scope-bound solver. Luna passed 1/4 direct and 4/4 with the scope-bound solver.
-
-On **five public municipal change orders without an issuer register**, Terra passed **3/5** both directly and with the evidence worksheet. Luna wrote five readable direct reports, each with the correct reported prices, and passed **0/5** on the complete review. All five Luna worksheets failed the harness's source-reference check. The comparison measures reconciliation from prepared excerpts of these packets.
+Source artifacts: [Calculation](data/revision_runs/fixture-01/verified/calculation.json) · [Memo](data/revision_runs/fixture-01/verified/memo.json)
 
 ## Contents
 
-1. [The project packets](#1-the-project-packets)
-2. [The harness comparisons](#2-the-harness-comparisons)
-3. [How a package passes](#3-how-a-package-passes)
-4. [Acceptance and repairs](#4-acceptance-and-repairs)
-5. [Revising two deliverables after a change order](#5-revising-two-deliverables-after-a-change-order)
-6. [How the component cases compare with Kaggle](#6-how-the-component-cases-compare-with-kaggle)
-7. [CAD change orders across three deliverables](#7-cad-change-orders-across-three-deliverables)
-8. [How much does the harness help smaller models?](#8-how-much-does-the-harness-help-smaller-models)
-9. [Coordinating a late change across conflicting project records](#9-coordinating-a-late-change-across-conflicting-project-records)
-10. [Three coupled services and a bound approval scope](#10-three-coupled-services-and-a-bound-approval-scope)
-11. [Reconciling public change orders without an issuer register](#11-reconciling-public-change-orders-without-an-issuer-register)
-12. [What remains uncertain](#12-what-remains-uncertain)
-13. [Reproduce the work](#13-reproduce-the-work)
-14. [Future work and further reading](#14-future-work-and-further-reading)
+1. [The test packets and how a package passes](#1-the-test-packets-and-how-a-package-passes)
+2. [The models and harness designs](#2-the-models-and-harness-designs)
+3. [Bounded calculations and mid-job revisions](#3-bounded-calculations-and-mid-job-revisions)
+4. [Native CAD routing across five models](#4-native-cad-routing-across-five-models)
+5. [Conflicting records, three-service routing and approval gates](#5-conflicting-records-three-service-routing-and-approval-gates)
+6. [Public municipal change orders without an issuer register](#6-public-municipal-change-orders-without-an-issuer-register)
+7. [Worked cases and error analysis](#7-worked-cases-and-error-analysis)
+8. [Scope, Kaggle PLE comparison and limitations](#8-scope-kaggle-ple-comparison-and-limitations)
+9. [How to reproduce](#9-how-to-reproduce)
+10. [Future work and further reading](#10-future-work-and-further-reading)
 
-~~~mermaid
+```mermaid
 flowchart LR
-    A["89 original packets"] --> B["24 development cases"]
-    A --> C["12 signed-release challenge cases"]
-    A --> D["24 compound cases, one used for a runner check"]
-    B --> E["72 CLI requests, 72 scored packages"]
-    C --> F["6 natural drafts and 6 seeded drafts"]
-    F --> G["30 CLI requests, 24 scored challenge reviews"]
-    D --> H["4 CLI requests, 3 scored packages"]
-    E --> I["Independent final grader"]
-    G --> I
-    H --> I
-    A --> M["12 mid-job revision cases"]
-    M --> N["36 CLI requests · two files per checked package"]
-    N --> I
-    A --> U["9 native CAD revisions"]
-    U --> V["27 original CLI requests · DXF, calculation and memo"]
-    U --> Qsmall["36 smaller-model requests · 9 solver-only packages"]
-    Qsmall --> I
-    V --> I
-    A --> CO["4 coordination cases · 16 model invocations"]
-    CO --> I
-    A --> SC["4 coupled routing cases · 16 model invocations"]
-    SC --> I
-    R["5 municipal orders · 20 paired CLI calls"] --> I
-    K["Frozen answers for each graded case"] --> I
-    I --> J["Paired outcomes and case-level failure analysis"]
-~~~
+    A["89 original fictional packets<br/>+ 5 municipal change orders"] --> B["Bounded calculations<br/>24 dev + 12 challenge + 1 wiring check"]
+    A --> C["Two-file change orders<br/>8 component + 4 assembly cases"]
+    A --> D["Native CAD revisions<br/>6 prescribed + 3 network cases"]
+    A --> E["Authority & coupled routing<br/>4 coordination + 4 three-service cases"]
+    A --> F["Public change orders<br/>5 city council packets"]
+    B --> G["106 Claude CLI calls"]
+    C --> H["36 Claude CLI calls"]
+    D --> I["99 CLI calls across 5 models<br/>+ 9 solver-only controls"]
+    E --> J["32 Codex CLI calls<br/>+ 36 gate-audit controls"]
+    F --> K["20 Codex CLI calls"]
+    G & H & I & J & K --> L["Independent frozen-key grader<br/>whole-package pass, wrong, unreadable, blocked"]
+```
 
-A fixture packet goes in as a brief, a load worksheet, a catalogue, and a source release. The harness assembles a prompt, saves the first draft, and passes the same draft to each review that needs it. Each review produces a package that the evaluator checks against the frozen answer key. That separation lets the evaluator catch cases that look internally consistent but cite the wrong data.
+A single case enters as a project brief, input tables, catalogue and release documents. The harness runs matched model arms on the exact same starting packet (and, in review stages, the exact same saved initial draft), writes the submitted files to disk, and hands those files to an independent frozen-key grader that never enters the model prompt.
 
-## 1. The project packets
+## 1. The test packets and how a package passes
 
-We generated the original project packets. The public change orders in Section 11 come from municipal records. The basic packets contain a brief, an input worksheet, a revision note, and a catalogue. The source comparison uses the same simple formulas, with current and old rows and mixed units. Four source cases deliberately omit a current value. The challenge packets use compound formulas and add a register that names the signed row ID for each quantity. An R2 source can remain valid in an R3 package. The number on a sheet alone is insufficient to establish authority.
+The benchmark spans six progressively harder problem families. All 89 fictional packets were authored specifically for this study (so no model could have seen them before training), with reference keys stored outside every prompt. The 5 municipal change orders come from public U.S. city council agenda packets chosen for variety in signs, schedule fields and authorization language.
 
-| Engineering family | Development calculation | Compound calculation |
-|---|---|---|
-| Structural fixture | Add two payload forces | Add a load spread along a rail to a point load |
-| Civil runoff | Convert rainfall on one surface to flow | Combine surfaces with different runoff fractions |
-| Electrical supply | Divide load power by voltage | Sum two branch currents at a common voltage |
-| Mechanical cooling | Compute flow for one heat load | Combine two branches with different temperature rises |
+| Pack | Cases | Engineering task | Deliverables graded | Authority and constraints |
+|---|---:|---|---|---|
+| Clean & source development | 24 | Single-formula load, runoff, current or cooling demand across 4 disciplines | One JSON calculation + memo object | Mixed revisions, mixed units, 4 missing-input cases |
+| Signed-release challenge | 12 | Compound formulas (distributed + point load, multi-surface runoff, two-branch current/cooling) | One JSON calculation + memo object | Signed release register where an older R2 row can outrank an unsigned R3 row; 4 feasible, 4 infeasible, 4 pending-input |
+| Two-file change orders | 12 | 8 single-component (8 options, 2 modes, 3 checks) and 4 coupled assemblies (100 base-module-route combinations, 3 modes) | Separate `calculation.json` and `memo.json` | Mid-job change order replaces operating schedule and compatibility list; must withdraw superseded part |
+| Native CAD revisions | 9 | 6 prescribed 2-route layouts (12 candidates) and 3 open 20-waypoint, 31-edge routing networks | Native R2010 `drawing.dxf`, `calculation.json`, `memo.md` | Keepout zones, effort limits, shared-edge capacity, exact coordinates and unrounded cost ranking |
+| Coordination & coupled routing | 8 | 4 conflicting-record route revisions and 4 three-service, 24-waypoint, 2-mode routing packets with one permitted retrofit | Native `drawing.dxf`, `calculation.json`, `memo.md` | Draft vs approved transmittals; SHA-256 issuer register snapshot on the 4 three-service cases |
+| Public municipal change orders | 5 | Reconcile contract price changes, unit extensions, schedule days and owner execution | Structured reconciliation report (cents, days, citations, discrepancies) | No issuer register; analyst-prepared excerpts from real city council PDFs with genuine clerical conflicts |
 
-The challenge uses three project packets per family. Four have an affordable, adequately rated choice. Four have no candidate that meets both conditions. The last four have a pending signed input, so the correct decision is a request for information. Candidate IDs and row ordering vary. We deliberately put one candidate very close to the minimum capacity and give other candidates different purchase and installation costs.
+### How a package is scored
 
-The 12 challenge packets are new work from a fixed seed. Their compound formulas reuse the same definitions as the original compound suite. They test a new document and decision structure on familiar classroom physics. The formulas and delimiters are disclosed in the briefs. All reference keys live outside the model prompt.
+Every synthetic pack uses an independent deterministic grader checked against controlled seeded suites (120 seeded submissions plus 132 scripted checks on development cases, 48 controls on two-file revisions, stale-geometry and missing-memo controls on every CAD case, and 36 seeded tampered/stale gate controls across coordination and three-service packs).
 
-## 2. The harness comparisons
+**Whole-package acceptance** requires every graded field and file to pass: governing source IDs, engineering quantities (within tight numerical tolerance, with eligibility checked at full precision), optimal feasible choice (allowing tied minimum-cost options), exact DXF units and polyline coordinates where applicable, explicit withdrawal of any superseded issue, and agreement between the drawing, calculation and memo.
 
-| Cases | What changes | What stays paired |
-|---|---|---|
-| Clean development, 12 | Direct submission, plain review, calculator-assisted review, independent recalculation | All reviews start from the same saved model draft and use one extra call |
-| Source development, 12 | Raw packet or raw packet plus an active-row inventory | Each condition gets the same case files and one call |
-| Signed-release challenge, 12 | Calculator review or calculator review with an evidence inventory and checks | Both use the same starting draft, calculator result, and one-call review allowance |
-| Compound workflow check, 1 | Calculator, then calculator plus checker, then both plus inventory | Same original cooling draft and shared calculator result after one injected timeout |
+**Unreadable replies** are timeouts, refusals, or broken/extra text outside the required schema. They are counted apart from **readable wrong** packages (valid files with an engineering, citation or consistency error) and **blocked worksheets** (valid JSON that an approval or source-reference gate intentionally refused to compile).
 
-The calculator accepts a list of products and adds them. A model that submits `[[106], [39]]` receives 145. If the model chooses the wrong worksheet entry, the tool can still compute a precise wrong answer. The independent checker instead parses the visible input files, converts their units, and recomputes the result. On challenge packets it also checks evidence IDs and whether the chosen option meets capacity and installed-price limits. The final grader separately scores the whole package, including the memo.
+**End-to-end worked case, `challenge-fixture-01`.** In this structural challenge packet, signed R2 row `ROW-284514` governs rail length for an R3 package, yielding 264 N of demand and a 290.4 N minimum capacity. Candidate `VS-91` costs 27 credits installed but carries only 290.2548 N, failing the full-precision limit. `QX-70` carries enough at 42 credits, while `HM-53` carries enough at 41 credits and is the cheapest eligible option. The initial draft picked `HM-53` with the right load, but cited unsigned `ROW-890718`. Both calculator review and evidence review corrected the citation to `ROW-284514`, turning a readable wrong draft into a passing package.
 
-Six challenge cases start from a Claude draft. The other six start from a deliberately flawed package derived from a valid reference. Two cite an unsigned row, two select an ineligible option, and two invent a calculation for an incomplete packet. These give the review a specific error to catch when ordinary drafts rarely fail. The seeded and natural cases use different case IDs and are reported separately.
+## 2. The models and harness designs
 
-| Model | Version | Provider and route | Size and precision | Output settings | Why included |
+All five models were called strictly through their subscription CLIs (`claude -p` or `codex exec`) with CLI tools, shell access and web access disabled, low reasoning effort, and a fresh context per call. Model comparisons are always paired within the same model and CLI so harness gains are never confounded with CLI differences.
+
+| Model | Pinned version | Provider and route | Size and precision | Output settings | Why included |
 |---|---|---|---|---|---|
-| Claude Sonnet 5.5 | `claude-sonnet-5-5` | Anthropic, authenticated Claude Code CLI | Unpublished in the sources used | Low effort, CLI tools disabled, new context for each call | A single fixed model lets the matched comparisons isolate what the harness supplied |
+| Claude Sonnet 5.5 | `claude-sonnet-5-5` | Anthropic via `claude -p` | Unpublished | Low effort, tools off, JSON Schema | Fixed strong model for the full progression from worksheets to CAD revisions |
+| Claude Haiku 5.5 | `claude-haiku-5-5` | Anthropic via `claude -p` | Unpublished | Low effort, tools off, JSON Schema | Current smaller Anthropic model to test whether solver assistance narrows the gap |
+| Claude Haiku 4.5 | `claude-haiku-4-5-20251001` | Anthropic via `claude -p` | Unpublished | Low effort, tools off, JSON Schema | Earlier small Anthropic model for a second within-family harness comparison |
+| GPT-6.1 Terra | `gpt-6.1-terra` (Codex CLI 0.160.1) | OpenAI via `codex exec` | Unpublished | Low effort, shell/web off, JSON Schema | Strong cross-vendor model across CAD, coordination, coupled routing and public orders |
+| GPT-6 Luna | `gpt-6-luna` (Codex CLI 0.160.1) | OpenAI via `codex exec` | Unpublished | Low effort, shell/web off, JSON Schema | Compact OpenAI model to measure how far solver-owned compilation lifts a weaker baseline |
 
-~~~mermaid
+### How the harness steps differ
+
+Across the experiment, the harness moves progressively more deterministic work out of the model's prompt and into verified code:
+
+1. Direct or plain review hands the model the project packet (and prior saved files on revisions) and asks for the finished deliverables in one call.
+2. A bounded calculator gives the model a sum-of-products calculation result on the numbers it picked; if the model selected the wrong row, the calculator still returns a precise wrong answer.
+3. An independent solver or checker parses the public project files, converts units, checks signed-row authority, enumerates feasible assemblies or routes, and passes the verified engineering findings to the model before it writes the deliverables.
+4. Typed source intake with an approval gate and compiler reverses the contract: the model chooses only the four governing file IDs (release, plan, method, catalogue), a deterministic gate verifies approval markers and SHA-256 content hashes against the issuer snapshot, and the compiler solves the engineering problem and writes the DXF, calculation and memo directly so the model never retypes coordinates or totals.
+5. An evidence worksheet (with no issuer register) asks the model to select source operand IDs and classify schedule and authorization state from real municipal excerpts; code then sums in integer cents, checks discrepancies, and blocks compilation if any cited reference cannot be resolved.
+
+```mermaid
 flowchart TD
-    P["Case brief, sheets, catalogue, release"] --> D["Claude Sonnet 5.5 via claude -p · live draft"]
-    S["Seeded fault · six challenge cases"] --> W["Shared draft for each pair"]
-    D --> W
-    W --> A["Bounded calculator · same result for both reviews"]
-    P --> B["Signed inventory and independent checks"]
-    A --> R["Claude Sonnet 5.5 via claude -p · calculator review"]
-    A --> E["Claude Sonnet 5.5 via claude -p · evidence review"]
-    B --> E
-    W --> R
-    W --> E
-    R --> G["Final grading"]
-    E --> G
-~~~
+    P["Project packet & prior release"] --> D["Direct / plain review<br/>model drafts all deliverables"]
+    P --> S["Independent solver / checker<br/>computes feasible design from public files"]
+    S --> V["Solver-assisted review<br/>model writes deliverables using findings"]
+    P --> T["Typed source intake<br/>model selects governing record IDs only"]
+    T --> G["Approval & hash gate<br/>blocks stale, draft, tampered or unresolved IDs"]
+    G --> C["Deterministic compiler<br/>solves & writes DXF, calculation, memo"]
+    D & V & C --> E["Frozen-key whole-package grader"]
+```
 
-The clearest comparison is between the two review arms. Both receive the same draft, both see the calculator output, and both get one attempt. Adding signed rows, recalculation, and catalogue feedback is the intervention. Cases may run concurrently. Within a case the runner waits for the first model reply before calculating and constructing the reviews.
+## 3. Bounded calculations and mid-job revisions
 
-## 3. How a package passes
+The first question is whether extra harness layers improve a strong model (`Claude Sonnet 5.5`) on structured worksheets and two-file change orders. In the challenge pack, 6 cases start from natural Claude drafts and 6 start from deliberately seeded defective drafts (2 citing an unsigned row, 2 picking an ineligible option, 2 inventing a value for a pending input) so the test can still observe repairs when natural drafts rarely fail.
 
-**Worked development case, `clean-fixture-01`.** In revision R1, rows V1 and V2 give 106 N and 39 N. Demand is 145 N. The exercise's 10% margin raises the capacity requirement to 159.5 N. Option A, at 133.4 N, is undersized. Options B and C both cost 18 and satisfy the requirement. The model chose B, cited V1 and V2, and repeated the choice in the memo. The grader would also accept C.
+| Pack | Condition | Correct | Readable wrong | Unreadable | Repaired / Regressed |
+|---|---|---:|---:|---:|---:|
+| Clean development (12) | Direct draft | 11 | 0 | 1 | - |
+| Clean development (12) | Plain review | 12 | 0 | 0 | 1 / 0 |
+| Clean development (12) | Calculator review | 12 | 0 | 0 | 1 / 0 |
+| Clean development (12) | Independent recalculation | 12 | 0 | 0 | 1 / 0 |
+| Source development (12) | Raw packet | 12 | 0 | 0 | - |
+| Source development (12) | Active-row inventory | 12 | 0 | 0 | 0 / 0 |
+| Signed-release challenge, natural (6) | Calculator review | 6 | 0 | 0 | 0 / 0 |
+| Signed-release challenge, natural (6) | Evidence review | 6 | 0 | 0 | 0 / 0 |
+| Signed-release challenge, seeded (6) | Calculator review | 6 | 0 | 0 | 6 / 0 |
+| Signed-release challenge, seeded (6) | Evidence review | 6 | 0 | 0 | 6 / 0 |
+| Single-component revisions (8) | Initial issue | 7 | 1 | 0 | - |
+| Single-component revisions (8) | Plain review | 8 | 0 | 0 | 1 / 0 |
+| Single-component revisions (8) | Independent verification | 8 | 0 | 0 | 1 / 0 |
+| Coupled-assembly revisions (4) | Initial issue | 4 | 0 | 0 | - |
+| Coupled-assembly revisions (4) | Plain review | 3 | 1 | 0 | 0 / 1 |
+| Coupled-assembly revisions (4) | Independent verification | 4 | 0 | 0 | 1 / 0 (vs plain) |
 
-**Worked challenge case, `challenge-fixture-01`.** The signed R2 row ROW-284514 supplies the rail length for an R3 submission. The released values give 264 N of demand and a 290.4 N minimum. VS-91 costs only 27 credits installed and carries 290.2548 N. That is below the limit. QX-70 carries enough and costs 42 credits installed. HM-53 carries enough and costs 41, so it is the lowest eligible price. The initial draft picked HM-53 and reported the right load, but cited unsigned ROW-890718 for the length. Calculator review corrected it to ROW-284514. Evidence review corrected it to ROW-284514.
+Compare bars within each group in the two charts below; different packs have different starting drafts, so compare arms side by side within a pack rather than across packs.
 
-The final evaluator compares reported input IDs and units against the reference, checks demand and required capacity to a fixed tolerance, tests the choice against feasible options, and verifies the memo agrees with the calculation. It accepts either tied lowest-price option. For example, changing just the option in a valid package while leaving the memo untouched fails the consistency check. A small numeric tolerance on reported values allows harmless rounding. Eligibility is decided against the full-precision requirement.
+![Paired acceptance for development cases and signed-release challenge reviews](figures/comparison.png)
 
-On 12 clean cases, the evaluator classified all **120** seeded submissions as expected. It accepted 24 valid submissions, detected 84 readable wrong submissions, and identified 12 unreadable ones. The existing scripted suite passed **132** checks, including calculator recovery. Separately, the 12 challenge references passed, and the public checker identified the prescribed issue in all six deliberately flawed challenge drafts. These are tests of specified behavior. They do not measure how many unknown grader bugs remain.
+![Whole-package acceptance for single-component and coupled-assembly two-file revisions](figures/revision_acceptance.png)
 
-## 4. Acceptance and repairs
+**Ceiling finding.** Across all 48 bounded calculation and single-component revision reviews, Claude Sonnet 5.5 sat at a ceiling: **12/12** in every clean and source arm, **12/12** in both challenge arms (repairing all 6 seeded faults with calculator review alone and with evidence review), and **8/8** in both single-component revision arms. The lone direct-draft miss (`clean-circuit-01`) was a format failure rather than an engineering error, and a separate wiring check on `holdout-cooling-02` verified that the tool broker recovered from an injected timeout across all three configurations.
 
-Read the table by comparing conditions on the same cases. A repair is a failed starting draft followed by an accepted package. A regression is an accepted draft followed by a failed final package. The table separates unreadable submissions from wrong ones. Each package still contributes to the overall denominator.
+On the 4 coupled-assembly revisions (100 nominal combinations across 3 operating modes), 36/36 initial and revised responses passed schema validation and cross-file agreement. Both review arms selected the right winning design on all 4 assemblies, but plain review omitted 1 of 12 eligible alternatives on `assembly-fixture`, dropping its whole-package pass rate to **3/4** against **4/4** for independent verification.
 
-| Cases | Condition | Correct | Wrong | Unreadable |
-|---|---|---:|---:|---:|
-| Clean (12) | Direct draft | 11 | 0 | 1 |
-| Clean (12) | Plain review | 12 | 0 | 0 |
-| Clean (12) | Calculator review | 12 | 0 | 0 |
-| Clean (12) | Independent recalculation | 12 | 0 | 0 |
-| Sources (12) | Raw packet | 12 | 0 | 0 |
-| Sources (12) | Active-row inventory | 12 | 0 | 0 |
+![Drawing of the coupled assembly reported by independent verification on assembly-fixture](figures/submitted_assembly.png)
 
-**Arithmetic with an unreadable reply, `clean-circuit-01`.** The source says 27 W and 12 V, which gives 2.25 A. With margin the requirement is 2.475 A, and option B is eligible. The draft gave those numbers and an otherwise acceptable JSON object, preceded by a paragraph beginning “Demand = 27 / 12 = 2.25 A.” The prompt required exactly one object. The strict parser therefore scored the draft unreadable. A diagnostic that reads just the final JSON line accepts it and changes the direct score from 11/12 to 12/12. All review conditions still score 12/12. We preserved the original parser and outcome.
+Verified assembly artifacts: [Calculation](data/revision_runs/assembly-fixture/verified/calculation.json) · [Memo](data/revision_runs/assembly-fixture/verified/memo.json) · [Plain-review drawing](figures/submitted_assembly_plain.png). Additional submitted two-file schematics: [Drainage tank](figures/submitted_drainage.png) · [Distribution board](figures/submitted_electric.png) · [Two-bay ventilation](figures/submitted_thermal.png).
 
-**Knowing when to stop, `sources-circuit-03`.** Revision R2 lists 44,000 mW for the load but has no current voltage. The older revision gives 12 V. Both source conditions correctly name voltage as missing and leave the dependent outputs blank. The added inventory and the raw worksheet lead to the same decision here, and their full 12-case results also tie.
+## 4. Native CAD routing across five models
 
-| Starting draft | Condition | Correct | Wrong | Unreadable | Repaired | Regressed |
+Once a change order requires updating three coupled artifacts (`drawing.dxf`, `calculation.json` and `memo.md`), the gap between plain review and solver-assisted review opens sharply. The 9 CAD cases split into 6 **prescribed layouts** (choosing from 12 pre-defined route pairs) and 3 **network routing cases** (constructing two feasible, non-conflicting polylines across a 20-waypoint, 31-edge graph under moved terminals, keepout rectangles, effort limits and shared-edge capacities).
+
+For Sonnet 5.5, both R2 arms revised Sonnet's own R1 issue. For the four comparison models (`Haiku 5.5`, `Haiku 4.5`, `GPT-6.1 Terra` and `GPT-6 Luna`), every arm started from the same clean R1 issue so the direct-vs-assisted effect is strictly paired within each model. A **solver-only control** also compiled all 9 packages with zero model calls and passed **9/9**, confirming that the authored equations completely determine the graded fields.
+
+| Model | Pack | Direct / plain pass | Direct wrong / unread. | Harness pass | Harness wrong / unread. | Direct vs harness (readable only) |
 |---|---|---:|---:|---:|---:|---:|
-| Natural (6) | Calculator review | 6 | 0 | 0 | 0 | 0 |
-| Natural (6) | Evidence review | 6 | 0 | 0 | 0 | 0 |
-| Seeded (6) | Calculator review | 6 | 0 | 0 | 6 | 0 |
-| Seeded (6) | Evidence review | 6 | 0 | 0 | 6 | 0 |
+| Claude Sonnet 5.5 | Prescribed (6) | 6/6 | 0 / 0 | 6/6 | 0 / 0 | 6/6 vs 6/6 |
+| Claude Sonnet 5.5 | Network (3) | **0/3** | 3 / 0 | **3/3** | 0 / 0 | 0/3 vs 3/3 |
+| Claude Haiku 5.5 | Prescribed (6) | 5/6 | 0 / 1 | 4/6 | 0 / 2 | 5/5 vs 4/4 |
+| Claude Haiku 5.5 | Network (3) | **1/3** | 0 / 2 | **3/3** | 0 / 0 | 1/1 vs 3/3 |
+| Claude Haiku 4.5 | Prescribed (6) | 4/6 | 2 / 0 | 6/6 | 0 / 0 | 4/6 vs 6/6 |
+| Claude Haiku 4.5 | Network (3) | **0/3** | 1 / 2 | **3/3** | 0 / 0 | 0/1 vs 3/3 |
+| GPT-6.1 Terra | Prescribed (6) | 5/6 | 1 / 0 | 6/6 | 0 / 0 | 5/6 vs 6/6 |
+| GPT-6.1 Terra | Network (3) | **3/3** | 0 / 0 | **3/3** | 0 / 0 | 3/3 vs 3/3 |
+| GPT-6 Luna | Prescribed (6) | **0/6** | 6 / 0 | **6/6** | 0 / 0 | 0/6 vs 6/6 |
+| GPT-6 Luna | Network (3) | **0/3** | 3 / 0 | **3/3** | 0 / 0 | 0/3 vs 3/3 |
+| Solver-only control | All (9) | - | - | **9/9** | 0 / 0 | 9/9 |
 
-![Paired acceptance for development cases and challenge reviews](figures/comparison.png)
+Compare direct and assisted bars within each model in the three figures below; green is accepted, amber/red is readable wrong, and grey is unreadable (CLI timeouts or refusals).
 
-The bars count completed submissions, split into accepted, wrong, and unreadable. The challenge bars are grouped by draft origin because a seeded package begins with a known defect. The clean, source, and challenge sets have different starting conditions. Comparing their bar lengths as if case difficulty were held fixed would misread the figure.
+![Counts of revised CAD packages for Sonnet 5.5 on prescribed layouts and network routes](figures/cad_acceptance.png)
 
-**A catalogue with no adequate option, `challenge-runoff-02`.** The two site surfaces produce 181.62 L/min of runoff. Required capacity is 199.782 L/min. Every listed option lies below this requirement, including QX-70 at 189.7929 L/min. The seeded draft lists QX-70 anyway. Calculator review corrected it to no_feasible_option. Evidence review corrected it to no_feasible_option.
+![Accepted, readable wrong, and unreadable packages for Haiku 5.5 and Haiku 4.5 on the 9 CAD cases](figures/small_cad_outcomes.png)
 
-**An invented input, `challenge-circuit-03`.** The signed register identifies voltage as pending. A plausible-looking R3 row is available, but it is unsigned and cannot be used. The seeded draft reports a made-up current of 123 A and selects VS-91. The required response is to request the voltage and clear the demand, capacity, and option. Calculator review corrected it to request_input. Evidence review corrected it to request_input.
+![Accepted revised CAD packages for GPT-6.1 Terra and GPT-6 Luna under matched controls](figures/codex_cad_outcomes.png)
 
-Both reviews repaired all six seeded errors and passed all six natural cases. The harder packets established that these particular faults can be repaired, and neither condition had an advantage on final acceptance. This is a ceiling even with the deliberate faults.
+**What the CAD comparison shows.** Prescribed layouts remained at or near the ceiling for Sonnet 5.5 (6/6) and Terra (5/6 direct, 6/6 assisted), while Luna failed every prescribed case directly (0/6) and passed every one with solver assistance (6/6). On network routing, solver assistance lifted **every** struggling model to **3/3**: Sonnet 5.5 repaired 3/3 with 0 regressions, Haiku 4.5 repaired 5/9 overall (0/3 to 3/3 on network, median CLI time dropping from 99.9 s to 65.1 s), and Luna repaired 9/9 overall (all 36 Codex replies were readable). Haiku 5.5 was the one case where format/transport failures mattered: 5 of its 18 calls were unreadable (3 CLI refusals and 2 timeouts), so on readable replies both arms tied at 100% (6/6 direct vs 7/7 assisted), though assistance eliminated its network timeouts (1/3 to 3/3).
 
-**Calculator recovery, `holdout-cooling-02`.** The shared tool attempted the cooling calculation, recorded an injected timeout, then successfully returned 0.1236045 kg/s. The three wiring-check configurations passed. Because all three receive the same retry result, this shows the broker recovered in that trial. It does not show that the evidence layers improve recovery.
+The panel below shows the actual DXF polylines read back by the grader on `cad-net-01` (initial issue on the left, plain review in the middle, solver-verified review on the right). Links for all three network drawings: [cad-net-01 plain/verified DXFs](data/cad_runs/cad-net-01/), [cad-net-02 figure](figures/submitted_cad-net-02.png), [cad-net-03 figure](figures/submitted_cad-net-03.png).
 
-## 5. Revising two deliverables after a change order
+![Submitted DXF plans for cad-net-01 comparing initial issue, plain review, and verified review](figures/submitted_cad-net-01.png)
 
-Imagine the calculation has already selected a rail, tank, or distribution board and the memo has told the team which one to use. A later change order replaces the operating conditions. Repeating the old selection in the memo can undo a correct new calculation. A useful revised package has to recompute the choice, withdraw the issued option when needed, and carry the same disposition and numbers into both delivered files.
+## 5. Conflicting records, three-service routing and approval gates
 
-The gpt-6.2-astra case author created eight single-component projects and four coupled assembly projects for this study. Each single-component project has eight catalogue items, two operating modes, and three checks per item and mode. The assembly projects have 100 nominal combinations of a base, a module, and a route, plus three operating modes. A base must fit the module, the module must fit the route, and their combined design must pass all three checks under all three modes. The new issue replaces both the operating schedule and the assembly compatibility list. Cases span a load fixture, drainage, low-voltage distribution, and ventilation. No competition files were used.
+Passing solver output to a model still asks the model to transcribe coordinates and totals cleanly, and it assumes the harness already knows which files are authoritative. Two harder four-case packs test what happens when project records conflict and the harness flips the division of labor: the model submits only four typed file selections, an approval gate checks those selections, and the compiler solves and writes the DXF, calculation and memo directly.
 
-### What we changed between reviews
+The coordination pack (4 cases) pairs conflicting project correspondence, draft vs approved transmittals, and competing route files. The coupled three-service pack (4 cases) scales the routing graph to 24 waypoints, 3 simultaneous routes sharing corridor capacity across 2 operating modes, a keepout, a budget, and 1 permitted edge retrofit. Across the 4 three-service cases, per-route filtering yields 3,780 to 31,464 candidate triples, of which only 32 to 1,411 satisfy every shared constraint (e.g., `integration-03` narrows 3,780 triples down to 32 feasible bundles, cutting best cost from 569 without retrofit to 561 with one retrofit). Here the gate checks both filenames and SHA-256 content hashes against a trusted issuer snapshot.
 
-The first call sees the original brief, schedule, catalogue, and calculation rules. Claude Code gets a JSON Schema describing the two deliverables. The runner validates the structured response a second time and writes two files, `calculation.json` and `memo.json`. The next two calls see the same saved files and the same new attachments. Each writes a replacement calculation and memo to its own run directory. The plain review gets one call to work through the effective documents. The verification review gets one call with the same documents plus the deterministic solver's recomputation of the candidate disposition, ratios, and eligible set. [Claude Code structured-output documentation](https://code.claude.com/docs/en/headless#get-structured-output)
+| Pack | Model | Condition | Full pass | Readable wrong | Unreadable | Source selections correct |
+|---|---|---|---:|---:|---:|---:|
+| Coordination (4) | GPT-6.1 Terra | Direct package | 4/4 | 0 | 0 | 4/4 |
+| Coordination (4) | GPT-6.1 Terra | Source intake + compiler | 4/4 | 0 | 0 | 4/4 |
+| Coordination (4) | GPT-6 Luna | Direct package | **2/4** | 2 | 0 | 3/4 |
+| Coordination (4) | GPT-6 Luna | Source intake + compiler | **4/4** | 0 | 0 | 4/4 |
+| Three-service (4) | GPT-6.1 Terra | Direct package | **3/4** | 1 | 0 | 4/4 |
+| Three-service (4) | GPT-6.1 Terra | Scope-bound compiler | **4/4** | 0 | 0 | 4/4 |
+| Three-service (4) | GPT-6 Luna | Direct package | **1/4** | 2 | 1 | 3/4 |
+| Three-service (4) | GPT-6 Luna | Scope-bound compiler | **4/4** | 0 | 0 | 4/4 |
 
-~~~mermaid
-flowchart TD
-    A["12 original project packets"] --> B["Claude Sonnet 5.5 via claude -p · initial structured package"]
-    B --> C["Validate and write calculation.json and memo.json"]
-    D["Deliver change order and new schedules"] --> R["Plain review via claude -p · revised files"]
-    D --> S["Code verifier · solve from effective public files"]
-    D --> V["Verification review via claude -p · revised files with findings"]
-    C --> R
-    C --> V
-    S --> V
-    R --> G["Read both stored files and grade"]
-    V --> G
-~~~
+![Accepted direct and solver-owned packages on the 4 coordination cases](figures/professional_cad_outcomes.png)
 
-The final grader checks the revision, decision, option, evidence IDs, full eligible set, numerical ratios, withdrawal flag, and agreement across the two files. Allowed ratios are at or below 1.000 before rounding. Reported ratios are compared with a small tolerance. If a returned package has a bad schema, the runner records it as unreadable. A valid JSON package that chooses the wrong option or leaves an old disposition in the memo is readable and wrong. Withdrawal is measured relative to what the original model actually issued, including when it issued no option. Forty-eight controlled checks on known-good, stale, malformed and missing files verified these scoring rules.
+![Actual submitted three-route DXFs for Luna on the coupled routing cases](figures/coupled_cad_routes.png)
 
-The public-file verifier and frozen reference use the same authored equations. The model does not receive the frozen answer keys. The verification review tests the value of supplying automated engineering recomputation when the method is already known. It cannot establish that the governing formulas are correct. The model had no general shell or calculator in either review arm. [Run record](data/PROTOCOL.md)
+**What the approval-gate audits proved.** Checking filenames alone is not enough. Under harness `v0.7.0`, the intake gate checked filenames and transmittal IDs but left approval status to the model, so all 8 seeded wrong-release combinations (draft or old R1 transmittals paired with reference attachments) still compiled ([v0.7.0 gate audit](data/release_gate_v070.json)). Hardening the gate in `v0.7.1` to require an explicit R2 approval marker blocked all 8 wrong transmittals while compiling all 4 approved controls, though an approved transmittal paired with a stale attachment still compiled ([v0.7.1 gate audit](data/release_gate_v071.json)). Binding both filenames and SHA-256 hashes to the issuer snapshot on the three-service pack closed that remaining gap, blocking **20/20** seeded tamper attempts (stale plan, newer draft, plan/catalogue swap, modified bytes, and replaced packet register across all 4 cases). An issuer-only control passed 4/4 without calling a model.
 
-### Acceptance and file agreement
+## 6. Public municipal change orders without an issuer register
 
-| Pack | Stage | Correct | Readable wrong | Unreadable |
-|---|---|---:|---:|---:|
-| Components (8) | Initial issue | 7 | 1 | 0 |
-| Components (8) | Plain review | 8 | 0 | 0 |
-| Components (8) | Independent verification | 8 | 0 | 0 |
-| Assemblies (4) | Initial issue | 4 | 0 | 0 |
-| Assemblies (4) | Plain review | 3 | 1 | 0 |
-| Assemblies (4) | Independent verification | 4 | 0 | 0 |
+Every synthetic test above had clean equations and an authoritative file register. The final pack removes both crutches using **5 public U.S. municipal construction change orders** from city council agenda packets. Both arms receive identical analyst-prepared, source-linked excerpts with record and line IDs (and genuine clerical discrepancies from the real PDFs), but **no issuer register**. The direct arm writes the complete reconciliation JSON; the harness arm fills an evidence worksheet citing source operand IDs, and code reconciles the arithmetic in integer cents and blocks any worksheet whose references do not resolve.
 
-![Whole-package acceptance for the single-component and assembly revision reviews](figures/revision_acceptance.png)
+| Public municipal order | Reported price change | Schedule adjustment | Visible owner execution | Terra direct | Terra harness |
+|---|---:|---|---|---|---|
+| [South Gate, CO 1](https://d3n9y02raazwpg.cloudfront.net/cityofsouthgate/146701e9-e0a4-11ee-98bb-0050569183fa-fb781cb4-3ea7-4f8d-a2b7-fe20d86691d5-1711050927.pdf#page=182) | -\$23,537.02 | 0 working days | Signed | Wrong (extra citation) | Pass |
+| [Dayton, CO 1](https://d3n9y02raazwpg.cloudfront.net/cityofdaytontx/e44478cf-b18e-11ef-ab4b-005056a89546-e834d70a-af9e-449e-b45f-f22723d39591-1765321226.pdf#page=184) | +\$203,239.00 | 0 calendar days | Absent in packet | Pass | Pass |
+| [Menasha, CO 1](https://cms5.revize.com/revize/cityofmenasha/Agendas%20-%20Minutes/Common%20Council/2025/Common%20Council%20Agenda%20Packet%20%284-7-25%29.pdf#page=100) | +\$3,553.75 | Blank | Absent in packet | Pass | Wrong (wrong column) |
+| [Tracy, CO 2](https://tracymn.org/vertical/sites/%7BAE1B0950-7F8B-4099-BD0F-4D17A840FCB1%7D/uploads/JANUARY_22_2024.pdf#page=81) | -\$92,526.46 | 0 days, basis unspecified | Conditional on Rural Development | Wrong (missed condition) | Wrong (missed condition) |
+| [Middleton, CO 8](https://middleton.id.gov/Portals/0/City%20Council%20Agenda%202023/Agenda%20_%20Packet%203-1-2023.pdf#page=87) | +\$16,799.09 | Blank, calendar basis | Absent in packet | Pass | Pass |
 
-Twenty-four revised packages are paired by case. The single-component cases reach a ceiling in both review conditions. On the assemblies, plain review accepted 3/4 and independent verification accepted 4/4. Switching to independent verification repaired 1 paired assembly outcomes and regressed 0. Across initial and revised issues, 36/36 responses passed schema validation and 36/36 readable packages agreed on the checked shared fields. File agreement measures whether the two documents say the same thing. Both can carry the same wrong engineering decision.
+| Model | Condition | Full pass | Wrong issued | Unreadable reply | Blocked worksheet | Full pass among issued |
+|---|---|---:|---:|---:|---:|---:|
+| GPT-6.1 Terra | Direct report | **3/5** | 2 | 0 | 0 | 3/5 |
+| GPT-6.1 Terra | Harness worksheet | **3/5** | 2 | 0 | 0 | 3/5 |
+| GPT-6 Luna | Direct report | **0/5** | 5 | 0 | 0 | 0/5 |
+| GPT-6 Luna | Harness worksheet | **0/5** | 0 | 0 | **5** | n/a |
 
-### Drawings from the saved output
+![Counts of full passes, wrong issued reports, and blocked worksheets on the 5 public municipal change orders](figures/real_change_orders.png)
 
-The figure at the top of this page uses the real revised calculation, its memo, and the selected catalogue row for fixture-01. In that case K-636 passed the initial checks. The new load schedule removed it from the eligible set, and both reviews selected K-518. The renderer drew the rail system and joined K-518 to the catalogue for its 260 N seat rating and other specifications. The checks on the right are the model's reported ratios. The status at the bottom compares the actual saved files.
+**Why the harness did not raise scores here.** Without an issuer register, choosing *which* column or clause governs is the hard part, not adding cents. Terra tied at **3/5** across both arms: its harness worksheet passed South Gate (where its direct report had all correct figures but failed strict citation matching by adding a backup record), but lost Menasha by pointing the compiler at the completed-work column instead of the current-contract-price column, hiding a real \$3,553.75 discrepancy. Both Terra arms missed Tracy's conditional approval tied to Rural Development concurrence. In a sensitivity check that drops exact citation matching while keeping all amount, schedule, discrepancy and authorization checks, Terra direct rises to **4/5** while Terra harness stays **3/5** (and Luna direct rises from 0/5 to 1/5).
 
-| Submitted system | Schematic and files |
-|---|---|
-| Light-table rail | [Reported loads and selected rail](figures/submitted_fixture.png) · [Calculation](data/revision_runs/fixture-01/verified/calculation.json) · [Memo](data/revision_runs/fixture-01/verified/memo.json) |
-| Drainage tank | [Catchment, selected tank, and outlet](figures/submitted_drainage.png) · [Calculation](data/revision_runs/drainage-01/verified/calculation.json) · [Memo](data/revision_runs/drainage-01/verified/memo.json) |
-| Instrument distribution board | [Supply, selected board, and two loads](figures/submitted_electric.png) · [Calculation](data/revision_runs/electric-01/verified/calculation.json) · [Memo](data/revision_runs/electric-01/verified/memo.json) |
-| Two-bay ventilation | [Fan and cabinet layout with the required input flagged](figures/submitted_thermal.png) · [Calculation](data/revision_runs/thermal-02/verified/calculation.json) · [Memo](data/revision_runs/thermal-02/verified/memo.json) |
+Luna's five direct reports got every headline price right, but every report used verbose text in ID fields or missed discrepancies. In the harness arm, Luna passed JSON validation on all 5 calls, then failed the source-reference gate on all 5 by writing cent totals like `"28048000"` where operand IDs like `"a0"` were required. The gate prevented 5 broken reports from being issued, but could not turn them into valid reconciliations.
 
-**A correct request at the wrong time, `thermal-02`.** The original thermal-02 schedule was complete, so the initial package should have released an option. The model instead reported pending input and left two evidence IDs blank. The actual revision then marked the second mode's bay-B heat load pending. Both final reviews correctly requested that value. Their memos withdrew no prior issued option, because the original submitted files had issued none.
+## 7. Worked cases and error analysis
 
-**An assembly search, CASE_ASSEMBLY.** The issued calculation reported B14+M55+R77. The revised catalogue and modes leave 12 eligible combinations and the reference disposition is B95+M10+R77. The plain review submitted B95+M10+R77. The independent verification review submitted B95+M10+R77. The plain review failed calculation.eligible_options. It listed 11 eligible assemblies and omitted B95+M10+R22. The omitted assembly's governing ratios were 0.89945, 0.98622, and 0.74483, all below 1. It cost 57 credits versus 52 for the selected B95+M10+R77. Verification restored the alternative without changing the chosen design. Both reviews chose the correct revised design or disposition in all 12 cases.
+The cases below were selected to cover every distinct failure boundary observed across the study: format failures, missed alternatives, suboptimal routing, CLI refusals, wrong endpoints, wrong source columns, and blocked worksheets.
 
-![Drawing of the assembly reported by independent verification](figures/submitted_assembly.png)
+### Correct math ruined by extra prose (`clean-circuit-01`, Sonnet 5.5 direct)
 
-The assembly drawing uses the saved independent verification result, including its reported option and metrics. [Calculation](data/revision_runs/assembly-fixture/verified/calculation.json) · [Memo](data/revision_runs/assembly-fixture/verified/memo.json). [Plain-review drawing](figures/submitted_assembly_plain.png) · [Calculation](data/revision_runs/assembly-fixture/plain/calculation.json) · [Memo](data/revision_runs/assembly-fixture/plain/memo.json).
+The source gave 27 W and 12 V (2.25 A demand, 2.475 A required, option B eligible). Sonnet computed the right numbers and wrote a valid JSON object, but prepended a sentence beginning `"Demand = 27 / 12 = 2.25 A."` The strict single-object parser marked it unreadable (11/12 direct); parsing the trailing JSON line restores 12/12. Separating format failures prevents confusing a formatting habit with an engineering error.
 
-Compare any drawing with the saved calculation and memo. The drawing is a schematic of the submitted option, with catalogue information where a selected ID resolves. It illustrates the release result and shows agreement between files. The grader separately checks correctness against the reference.
+### Omitted eligible alternative (`assembly-fixture`, Sonnet 5.5 plain review)
 
-## 6. How the component cases compare with Kaggle
+After the change order, 12 of 100 assemblies remained eligible and both arms picked the cheapest valid option `B95+M10+R77` (52 credits). Plain review listed only 11 eligible combinations, dropping `B95+M10+R22` (57 credits, governing ratios 0.89945, 0.98622, 0.74483, all at or below 1.000). Independent verification restored the complete eligible set.
 
-The closest public Physical-Engineering's Last Exam task to our revision workflow is the structural drawing correction exercise. It asks an agent to act on markups across two bid packages, update sheet indexes, and document how it resolved comments. The public low-voltage cable sizing exercise likewise balances physical constraints and cost, but works against building design inputs and produces a design basis and constraint register. The public mechanical coordination example reconstructs a data hall and routes multiple services in an IFC model. We compared these published descriptions and the competition guide. [PLE task catalogue](https://ple-bench.com/tasks)
+### Suboptimal CAD routing and bend-counting slips (`cad-net-01` and `cad-net-02`)
+
+On `cad-net-01`, the reference route pair cost 619 credits (`A0-B0-C0-D0-D1-E1-E2/A2-B2-C2-C1-C0-D0-D1-E1`). Sonnet's plain review drew a shorter-looking route costing 639 credits and failed 6 package checks, while verified review matched 619 ([plain](data/cad_runs/cad-net-01/plain/calculation.json) · [verified](data/cad_runs/cad-net-01/verified/calculation.json)). On `cad-net-02`, Sonnet's plain DXF matched the reference geometry but miscounted 4 bends instead of 3 in both calculation and memo, while Haiku 4.5's direct DXF chose a route sharing an edge at 637 credits versus the verified 558-credit solution ([Haiku 4.5 direct](data/small_cad_runs/cad-net-02/haiku45/direct/calculation.json) · [assisted](data/small_cad_runs/cad-net-02/haiku45/harness/calculation.json)).
+
+### CLI refusal outside engineering skill (`cad-02`, Haiku 5.5 direct)
+
+The CLI returned a refusal with no deliverable to score ([cached invocation](data/cache/6a10bffe534d03b4b2644502de79de5776bc81e54b1df7bdcd92e46321c070cf.json)). Together with 4 CLI timeouts across Haiku 5.5 and 4.5, transport and refusal failures accounted for 7 of 36 smaller-model CAD calls.
+
+### Wrong destinations vs scope-bound compiler (`coord-02` and `integration-03`, Luna)
+
+On `coord-02`, Luna's direct package failed 9 checks across geometry, sources and withdrawal; under typed source intake it selected `CI-D23.csv` and `CI-W23.json` and the compiler produced a passing release ([DXF](data/professional_cad_runs/coord-02/luna/solver_owned/drawing.dxf) · [memo](data/professional_cad_runs/coord-02/luna/solver_owned/memo.md)). On `integration-03`, Luna's direct package reported 533 credits but terminated all three routes at the wrong endpoints; the scope-bound compiler produced the valid 561-credit bundle ([DXF](data/coupled_cad_runs/integration-03/luna/scope_bound/drawing.dxf) · [calculation](data/coupled_cad_runs/integration-03/luna/scope_bound/calculation.json)). On `integration-01`, Terra's direct memo spotted a route conflict and left its selection blank even though 711 valid bundles existed, and Luna's direct call timed out.
+
+### Arithmetic verified on the wrong column (`Menasha, CO 1`, Terra harness)
+
+The pay application left the approved-order list blank and showed \$92,764.00 as current contract price while showing \$96,317.75 as completed work due. Terra's direct report caught the \$3,553.75 discrepancy. Its harness worksheet pointed the compiler at the completed-work column, so the compiler accurately computed a \$0.00 difference on the wrong operand ([source packet](https://cms5.revize.com/revize/cityofmenasha/Agendas%20-%20Minutes/Common%20Council/2025/Common%20Council%20Agenda%20Packet%20%284-7-25%29.pdf#page=100)).
+
+### Missed conditional authorization and blocked IDs (`Tracy, CO 2` and Luna worksheets)
+
+Tracy's council resolution tied approval to Rural Development concurrence, whose signature line was blank; all three issued reports treated the blank block as ordinary missing execution instead of conditional approval ([source](https://tracymn.org/vertical/sites/%7BAE1B0950-7F8B-4099-BD0F-4D17A840FCB1%7D/uploads/JANUARY_22_2024.pdf#page=81)). Meanwhile all 5 Luna worksheets put cent values like `"28048000"` in source-ID fields and were stopped by the gate before release ([Luna cached reply](data/cache/3f55b408afe49c82c33cbb92ce5c0801044f35f974f868a1c40d1da1a96dc2cc.json)).
+
+## 8. Scope, Kaggle PLE comparison and limitations
+
+Because several tasks echo the public [Physical-Engineering's Last Exam (PLE)](https://ple-bench.com/tasks) catalogue (drawing markups, cable sizing under constraints, multi-service routing), the table below clarifies what this bounded benchmark shares with PLE and what it leaves out.
 
 | Dimension | This study | Kaggle PLE |
 |---|---|---|
-| Inputs | Five or six short initial files, followed by two or three controlled revision attachments | Project folders can contain drawings, specifications, data tables, and other professional records |
-| Engineering search | Eight options, or 100 nominal assemblies in three modes with compatibility, cost, and three numerical constraints | Examples include cable sizing under several constraints and clash-free routing in a building model |
-| Revision | A planned change order arrives after a saved first issue and affects a matched pair of outputs | Some public tasks explicitly require applying drawing markups, updating indexes, and documenting changes |
-| Deliverables and tools | Schema-validated calculation and memo files, with schematic output rendered separately from what was submitted | Entries can use shell and local app tools and may produce drawings, models, calculations, or technical memos |
-| Scope and scoring | 12 fresh original cases in this revision study, objective frozen-key scoring, one call per review | 85 total tasks, 29 public and 56 hidden, up to six hours per task, with automated checks and rubric grading depending on task |
+| Inputs | Short synthetic project packets (5 to 8 files) or analyst-prepared excerpts of 5 public council PDFs | Full professional project folders with drawings, specifications, data tables and standards |
+| Engineering search | Up to 100 assemblies or 31,464 three-route triples under supplied equations and explicit rules | Open-ended multi-constraint design and clash-free 3D IFC routing |
+| Deliverables and tools | Schema-validated JSON, Markdown and 2D R2010 DXF; single call per arm with shell/CAD tools disabled | Multi-hour sessions (up to 6 hours) with shell and local engineering software |
+| Scope and scoring | 3 to 12 cases per pack, exact frozen-key checks on factual fields | 85 tasks (29 public, 56 hidden) combining automated checks and rubric grading |
 
-The assembly exercises add search and constraints that the earlier one-component benchmark lacked. The public PLE examples still demand broader work that includes interpreting varied project records and standards, creating and checking CAD or IFC artifacts, and working through longer sequences. Our accuracy measures a deliberately bounded comparison and cannot be converted into a PLE score or difficulty percentile. [PLE competition guide](https://ple-bench.com/competition/guide) · [PLE benchmark paper](https://arxiv.org/abs/2610.30537)
+### Limitations
 
-## 7. CAD change orders across three deliverables
+Each pack holds 3 to 12 cases with one CLI call per condition, so exact paired outcomes show where a harness helps or breaks rather than population accuracy rates. On the synthetic packs, the solver and frozen reference implement the same authored equations; those packs measure the value of offloading known engineering math and authority checks to code, not whether a model can derive governing equations or interpret building codes from scratch.
 
-A route can become unusable without any equipment changing. Suppose a reserved footprint moves into an existing run and the new operating schedule raises demand. The run now has to clear the footprint and satisfy the tighter operating limit. Moving the line in a drawing alone would leave the calculations and handoff out of date. The task here is to issue the new drawing, calculations, and memo as one coordinated package.
+The grader checks that memos report the exact numbers, options and withdrawal flags required, not whether their prose is persuasive to a human engineer. Several arms bundle inventory, recalculation and eligibility checks together, and the 5 municipal orders test reconciliation from prepared source-linked excerpts rather than raw multi-hundred-page PDF ingestion. None of these results qualify a model or harness for real engineering sign-off. See [data/PROTOCOL.md](data/PROTOCOL.md) and [VERSIONS.md](VERSIONS.md) for preregistered comparisons, harness version changes and the local tracing outage record.
 
-GPT-6.2 Astra authored the fictional projects from scratch. The catalogue pack tests two simultaneous runs on 12 prescribed candidate layouts per case. Each layout has exact coordinates, two material-specific runs, and different engineering and cost responses to length and bends. A revised plan moves the second outlet, relocates the keepout, and tightens the operating limit. Each revision excludes the original winning design.
+## 9. How to reproduce
 
-Both arms reached the ceiling on the prescribed layouts, so a second pack required route construction. Each of its three cases has a network of 20 waypoints and 31 physical edges. The two runs must be feasible individually and as a pair. The solver considers thousands of path pairs and applies keepouts, effort limits, and shared-edge capacity before comparing unrounded costs. The signed change order moves a terminal and changes the fixture footprint and effort limits.
+All 293 live CLI invocations across the study used Claude Code and Codex CLI subscriptions (incremental dollar spend is unavailable from the CLIs; 4 preflight Codex errors from an older CLI version are archived separately). Replaying from the committed caches makes **zero model calls** and incurs **\$0 spend**.
 
-### What each reviewer sees
+| Stage | Calls | Summed CLI s | Saved results and artifacts | Replay command |
+|---|---:|---:|---|---|
+| Development, challenge & wiring check | 106 | 877.3 | [development](data/development_results.json) · [challenge](data/challenge_results.json) · [wiring check](data/pilot_results.json) | `python harness.py --stage development` and `--stage challenge` |
+| Two-file revisions (components & assemblies) | 36 | 1,077.6 | [components](data/revision_results.json) · [assemblies](data/assembly_results.json) | `python revision.py` and `python revision.py --pack assemblies` |
+| Native CAD revisions (Sonnet 5.5) | 27 | 878.0 | [prescribed](data/cad_results.json) · [network](data/cad_network_results.json) | `python cad.py` and `python cad.py --pack network` |
+| Smaller-model & Codex CAD (Haiku, Terra, Luna) | 72 | 2,543.8 (Haiku) | [Haiku](data/small_cad_results.json) · [solver](data/small_cad_solver.json) · [Codex](data/codex_cad_chatgpt_results.json) | `python small_cad.py` and `python small_cad.py --backend openai` |
+| Conflicting records & approval gate | 16 | - | [coordination](data/professional_cad_results.json) · [controls](data/professional_cad_controls.json) | `python professional_cad.py` and `python release_gate_check.py` |
+| Three-service coupled routing | 16 | - | [coupled](data/coupled_cad_results.json) · [controls](data/coupled_cad_controls.json) · [diagnostics](data/coupled_cad_diagnostics.json) | `python coupled_cad.py` |
+| Public municipal change orders | 20 | 258.4 | [municipal results](data/real_change_orders/results.json) · [cases](data/real_change_orders/cases.json) | `python real_change_orders.py` |
 
-The original `R1` call sees the issue, plan, worksheet, and catalogue. It produces a schema-constrained response. The harness validates it, then writes two editable route polylines and the submitted keepout geometry into an R2010 DXF with explicit drawing units. It writes the calculation to JSON and the handoff to Markdown. The model supplies every plotted vertex. The writer does not derive a drawing from the option name.
+With Python, Jupyter, `requests`, `jsonschema`, `ezdxf` (1.4.5) and `matplotlib` installed, run all replay stages and re-execute [54_engineering_harness.ipynb](54_engineering_harness.ipynb) from `notebooks/54-engineering-harness/`:
 
-The original package is read back from disk. Both `R2` calls see those same three files and the same signed change order. Plain review works from the files alone. Independent verification receives a deterministic solve of the effective public plan and engineering rules, including the proposed geometry and numerical results. Both get one invocation at the same Claude Sonnet 5.5 setting. The reference keys are outside the prompts. The verifier and reference use the same authored engineering equations. [Writing DXF polylines](https://ezdxf.readthedocs.io/en/stable/tutorials/lwpolyline.html) · [Collection protocol](data/PROTOCOL.md)
-
-~~~mermaid
-flowchart TD
-    P["Original plans, constraints and sources"] --> A["Claude Sonnet 5.5 via claude -p · initial package"]
-    A --> W["Validate and save DXF, calculation and memo"]
-    C["Issued change order"] --> R["Claude Sonnet 5.5 via claude -p · plain review"]
-    C --> S["Deterministic solver from public files"]
-    C --> V["Claude Sonnet 5.5 via claude -p · verified review"]
-    S --> V
-    W --> R
-    W --> V
-    R --> G["Read and grade all three revised files"]
-    V --> G
-~~~
-
-Grade the files actually written. The DXF audit checks format and units. The scorer also checks exact tagged route sequences, active keepout rectangles, and revision and option stamps. It treats a route that still uses the old vertices as wrong even if the stamp was updated. The calculation is checked for source IDs and governing metrics. The memo must record the same measured values and design disposition, with an explicit withdrawal where needed. A package passes when all three artifacts meet the checks. Correct, stale-geometry and missing-memo controls ran for every case.
-
-### Results and actual submitted plans
-
-| Cases | Submission | Correct | Readable wrong | Unreadable |
-|---|---|---:|---:|---:|
-| Prescribed layouts (6) | Original issue | 6 | 0 | 0 |
-| Prescribed layouts (6) | Plain review | 6 | 0 | 0 |
-| Prescribed layouts (6) | Independent verification | 6 | 0 | 0 |
-| Network routes (3) | Original issue | 2 | 1 | 0 |
-| Network routes (3) | Plain review | 0 | 3 | 0 |
-| Network routes (3) | Independent verification | 3 | 0 | 0 |
-
-![Counts of revised packages by review method and outcome](figures/cad_acceptance.png)
-
-Compare review methods within each panel. Each number is the number of complete packages in that segment.
-
-Both methods passed all six revised prescribed layouts. On the three network revisions, the verified arm recovered 3 matched packages and regressed 0. Plain review had 2 readable packages with a route or keepout error, and verification had 0. Across the initial and revised issues, 27/27 submissions passed schema validation and were written to disk. These are small, paired comparisons, with exact-case outcomes rather than population estimates.
-
-The left panel in each figure shows the initial drawing. The centre and right panels show the two independently submitted revised drawings. Lines and shaded keepouts come from the DXFs read back by the grader. Equal axes across the panels make a moved route or keepout visible. A missing submission leaves its panel blank.
-
-![Submitted DXF plans for Twin dye-tracer panel](figures/submitted_cad-net-01.png)
-
-Plain [DXF](data/cad_runs/cad-net-01/plain/drawing.dxf) · [calculation](data/cad_runs/cad-net-01/plain/calculation.json) · [memo](data/cad_runs/cad-net-01/plain/memo.md) · Verified [DXF](data/cad_runs/cad-net-01/verified/drawing.dxf) · [calculation](data/cad_runs/cad-net-01/verified/calculation.json) · [memo](data/cad_runs/cad-net-01/verified/memo.md)
-
-![Submitted DXF plans for Two-stream landscape board](figures/submitted_cad-net-02.png)
-
-Plain [DXF](data/cad_runs/cad-net-02/plain/drawing.dxf) · [calculation](data/cad_runs/cad-net-02/plain/calculation.json) · [memo](data/cad_runs/cad-net-02/plain/memo.md) · Verified [DXF](data/cad_runs/cad-net-02/verified/drawing.dxf) · [calculation](data/cad_runs/cad-net-02/verified/calculation.json) · [memo](data/cad_runs/cad-net-02/verified/memo.md)
-
-![Submitted DXF plans for Dual probe display](figures/submitted_cad-net-03.png)
-
-Plain [DXF](data/cad_runs/cad-net-03/plain/drawing.dxf) · [calculation](data/cad_runs/cad-net-03/plain/calculation.json) · [memo](data/cad_runs/cad-net-03/plain/memo.md) · Verified [DXF](data/cad_runs/cad-net-03/verified/drawing.dxf) · [calculation](data/cad_runs/cad-net-03/verified/calculation.json) · [memo](data/cad_runs/cad-net-03/verified/memo.md)
-
-**Worked network case, `cad-net-01`.** The original reference was `A0-B0-B1-C1-C2-C3-D3-E3-E2/A2-A1-B1-C1-C0-D0-E0`. After the change order the reference is `A0-B0-C0-D0-D1-E1-E2/A2-B2-C2-C1-C0-D0-D1-E1`, with total length 50, total bends 7, first effort 136, second effort 225, shared edges 3, installed cost 619. The plain review submitted `A0-B0-B1-C1-C2-D2-E2/A2-B2-C2-D2-D1-E1` and the verification review submitted `A0-B0-C0-D0-D1-E1-E2/A2-B2-C2-C1-C0-D0-D1-E1`. The plain review missed `drawing.option`, `calculation.option`, `memo.option`, `calculation.metrics`, `memo.metrics`, `drawing.routes`.
-
-On the cooling board, the plain submission reported 639 credits, and the reference and verified design report 619. Its shorter reported total length did not yield the cheapest combined installation. On the landscape board, both revised DXFs matched the reference. Plain review reported four bends in both files, where the actual geometry has three. The verified calculation and memo report three. The sensor-board plain route also differed from the reference, with 741 reported credits against 706 for the verified design.
-
-### How this compares with Kaggle PLE
-
-The native DXF and separate calculation and memo bring the exercise closer to PLE's multi-artifact work. PLE's public catalogue includes applying professional drawing markups across two bid packages and routing building services in a clash-free IFC model. Here the geometry is editable 2D centreline work in a deliberately small exercise with supplied design equations. The model receives the contents of the files and returns new geometry through a schema. The experiment covers geometry, numerical checks, and revision consistency in a controlled setting. It leaves CAD-tool interaction, 3D coordination, and professional code interpretation for a different test. All cases and outputs here are original. [PLE public task catalogue](https://ple-bench.com/tasks) · [PLE evaluation guide](https://ple-bench.com/competition/guide)
-
-## 8. How much does the harness help smaller models?
-
-A smaller model might be able to write a clean calculation and memo once the right route is known, while struggling to search the network itself. Giving it an independently checked plan can shift that work into code. To see what this buys, we compare the same model on the same cases with and without that assistance.
-
-The test reused nine original cases, six with prescribed layouts and three with network routes. This time each pair received the same independently prepared correct issued drawing, calculation, and memo. Both reviewers saw the same change order and effective project files. The direct condition got one response without solver findings or engineering tools. The harness-assisted condition got one response with the deterministic checker's solution for the revised geometry and engineering metrics. Both used the same output schema, file writer, scoring rules, and CLI limits.
-
-| Model | Fixed model identifier | Provider and route | Size and precision | Output settings | Why included |
-|---|---|---|---|---|---|
-| Claude Haiku 5.5 | `claude-haiku-5-5` | Anthropic subscription via `claude -p` | Unpublished | Low effort CLI flag, tools disabled, common schema | Smaller current model in the same family as the prior Sonnet tests |
-| Claude Haiku 4.5 | `claude-haiku-4-5-20251001` | Anthropic subscription via `claude -p` | Unpublished | Same CLI flag, tools disabled, common schema | Earlier small model for a second within-model comparison |
-
-~~~mermaid
-flowchart TD
-    F["9 cases · fixed earlier files and updated project packet"] --> D["One Claude Code response · direct"]
-    F --> C["Deterministic routing and engineering checks"]
-    C --> A["One Claude Code response · harness-assisted"]
-    F --> A
-    C --> S["Solver-only control · templated handoff"]
-    D --> W["Same schema and three artifact writers"]
-    A --> W
-    S --> W
-    W --> G["Read drawing, calculation, and memo · grade whole package"]
-~~~
-
-For the solver-only control, the same deterministic evaluator writes the drawing, numerical calculation, and a short templated memo without calling a model. This separates design computation and packaging from what a model adds. The frozen references use the same authored equations. This control establishes how well the package can be assembled when the problem is fully specified. The scorer checks the memo's factual fields and that it has an explanation. It does not assess how useful that explanation would be to a reviewer.
-
-### Paired outcomes
-
-| Model | Cases | Condition | Correct | Readable wrong | Unreadable | Correct among readable | Median CLI s |
-|---|---|---|---:|---:|---:|---:|---:|
-| Haiku 5.5 | Prescribed (6) | Direct | 5 | 0 | 1 | 5/5 | 27.6 |
-| Haiku 5.5 | Prescribed (6) | Harness | 4 | 0 | 2 | 4/4 | 25.5 |
-| Haiku 5.5 | Network (3) | Direct | 1 | 0 | 2 | 1/1 | 150.0 |
-| Haiku 5.5 | Network (3) | Harness | 3 | 0 | 0 | 3/3 | 127.9 |
-| Haiku 5.5 | All (9) | Direct | 6 | 0 | 3 | 6/6 | 28.9 |
-| Haiku 5.5 | All (9) | Harness | 7 | 0 | 2 | 7/7 | 35.1 |
-| Haiku 4.5 | Prescribed (6) | Direct | 4 | 2 | 0 | 4/6 | 74.3 |
-| Haiku 4.5 | Prescribed (6) | Harness | 6 | 0 | 0 | 6/6 | 76.4 |
-| Haiku 4.5 | Network (3) | Direct | 0 | 1 | 2 | 0/1 | 150.0 |
-| Haiku 4.5 | Network (3) | Harness | 3 | 0 | 0 | 3/3 | 21.9 |
-| Haiku 4.5 | All (9) | Direct | 4 | 3 | 2 | 4/7 | 99.9 |
-| Haiku 4.5 | All (9) | Harness | 9 | 0 | 0 | 9/9 | 65.1 |
-
-![Accepted, readable wrong, and unreadable packages from the smaller-model CAD comparison](figures/small_cad_outcomes.png)
-
-Compare the direct and assisted rows within each model and case group. A readable wrong package passed the format check and failed at least one engineering or consistency check. An unreadable package failed at the response or artifact boundary. The chart counts complete packages, and the table shows the score after excluding unreadable replies as a separate check.
-
-Haiku 5.5 had two paired repairs and one regression. On network routes it passed 1/3 direct and 3/3 with assistance. Haiku 4.5 had 5 paired repairs and 0 regressions. On network routes it passed 0/3 direct and 3/3 with assistance. There were 7 unreadable replies (3 CLI refusals, 4 CLI timeouts). For Haiku 5.5, the two conditions tie on readable replies. For Haiku 4.5, the ordering stays the same. Durations are CLI wall times. They exclude solver time. Direct ran before assisted in each pair, so cache effects and service load can affect duration.
-
-**Haiku 5.5, cad-net-01.** The correct revised package costs 619 credits. The direct package was unreadable. The assisted package passed every check. Assisted [DXF](data/small_cad_runs/cad-net-01/haiku55/harness/drawing.dxf) · [calculation](data/small_cad_runs/cad-net-01/haiku55/harness/calculation.json) · [memo](data/small_cad_runs/cad-net-01/haiku55/harness/memo.md).
-
-**Haiku 4.5, cad-net-02.** Both packages reported a total route length of 44 plan units and three bends. The direct drawing chose a different pair with one shared edge and reported a cost of 637 credits. The assisted drawing matched the reference pair, which shares no edges and costs 558 credits. The companion calculation and memo passed as well. Direct [DXF](data/small_cad_runs/cad-net-02/haiku45/direct/drawing.dxf) · [calculation](data/small_cad_runs/cad-net-02/haiku45/direct/calculation.json) · Assisted [DXF](data/small_cad_runs/cad-net-02/haiku45/harness/drawing.dxf) · [calculation](data/small_cad_runs/cad-net-02/haiku45/harness/calculation.json).
-
-**Unreadable example, cad-02.** The CLI recorded a refusal for Haiku 5.5 in the direct arm, so there was no saved package to score. [Cached invocation](data/cache/6a10bffe534d03b4b2644502de79de5776bc81e54b1df7bdcd92e46321c070cf.json)
-
-### What the control tells us
-
-The solver-only route passed 9/9. It generated all three required artifacts using zero model calls. For these structured cases, the model's engineering output can be checked against a package the solver already knows how to deliver. A useful next check on the model's role would need a memo or handoff whose quality is measured beyond field agreement.
-
-This is a controlled comparison on reused original cases. The intentionally clean earlier files differ from the earlier Sonnet runs, which started from that model's own first issue. Use the within-model comparisons for the harness effect. The solved geometry and metrics supplied to the assisted model are the experimental treatment, so the result does not show how an assistant would handle a new problem without a suitable deterministic checker. [Haiku 5.5 model documentation](https://platform.claude.com/docs/en/models/haiku-5-5/overview) · [Haiku 4.5 model documentation](https://platform.claude.com/docs/en/models/haiku-4-5/overview)
-
-
-### Terra and Luna under the same controls
-
-We used GPT-6.1 Terra and GPT-6 Luna at low effort through Codex CLI 0.160.1. Their fixed IDs
-are gpt-6.1-terra and gpt-6-luna. Model parameter counts and precision were unavailable.
-Shell and web access were disabled. Each model received the same original issue, revised
-files, schema, scoring and solver findings as in the Haiku comparison. The two CLI
-implementations differ. Comparisons of harness assistance are paired within each model.
-
-| Model | Cases | Condition | Correct | Readable wrong | Unreadable | Correct among readable |
-|---|---|---|---:|---:|---:|---:|
-| GPT-6.1 Terra | All | Direct | 8/9 | 1 | 0 | 8/9 |
-| GPT-6.1 Terra | All | Harness | 9/9 | 0 | 0 | 9/9 |
-| GPT-6.1 Terra | Prescribed | Direct | 5/6 | 1 | 0 | 5/6 |
-| GPT-6.1 Terra | Prescribed | Harness | 6/6 | 0 | 0 | 6/6 |
-| GPT-6.1 Terra | Network | Direct | 3/3 | 0 | 0 | 3/3 |
-| GPT-6.1 Terra | Network | Harness | 3/3 | 0 | 0 | 3/3 |
-| GPT-6 Luna | All | Direct | 0/9 | 9 | 0 | 0/9 |
-| GPT-6 Luna | All | Harness | 9/9 | 0 | 0 | 9/9 |
-| GPT-6 Luna | Prescribed | Direct | 0/6 | 6 | 0 | 0/6 |
-| GPT-6 Luna | Prescribed | Harness | 6/6 | 0 | 0 | 6/6 |
-| GPT-6 Luna | Network | Direct | 0/3 | 3 | 0 | 0/3 |
-| GPT-6 Luna | Network | Harness | 3/3 | 0 | 0 | 3/3 |
-
-![Accepted revised packages on the matched Terra and Luna cases](figures/codex_cad_outcomes.png)
-
-The bars compare accepted, wrong and unreadable cases in each matched review condition.
-
-GPT-6.1 Terra repaired 1 matched packages and regressed on 0. On the network cases it passed 3/3 direct and 3/3 assisted.
-
-For cad-06, its direct package failed drawing.option, calculation.option, memo.option, calculation.metrics, memo.metrics, drawing.routes. The assisted package passed every check. [Direct calculation](data/small_cad_runs/cad-06/terra/direct/calculation.json)
-
-GPT-6 Luna repaired 9 matched packages and regressed on 0. On the network cases it passed 0/3 direct and 3/3 assisted.
-
-For cad-01, its direct package failed drawing.option, calculation.option, memo.option, calculation.metrics, memo.metrics, drawing.routes. The assisted package passed every check. [Direct calculation](data/small_cad_runs/cad-01/luna/direct/calculation.json)
-
-All 36 replies were readable.
-
-## 9. Coordinating a late change across conflicting project records
-
-A drawing may be approved for measuring quantities and still be out of scope for the next release.
-A transmittal can approve a survey revision while leaving older pressure or capacity criteria in
-force. The agent needs to establish which records apply before it calculates the new route. Four
-new original cases authored by GPT-6.2 Astra test this handoff with fictional project correspondence,
-dated transmittals, competing files, and constrained route selection.
-
-In the direct condition, Terra or Luna reads the project packet and submits the revised drawing,
-calculation, and memo. In the new harness, the model submits four typed selections: the effective
-release, plan, method, and catalog. The compiler resolves those recorded selections, solves the
-coupled engineering problem, and writes the DXF, calculation, and factual memo. The model does
-not retype computed coordinates or numerical values. A rejected selection is kept as a gate
-failure and emits no package. Both conditions see the same project packet and earlier issued
-files, and both get one CLI invocation at low effort. Each final package is graded against the
-same frozen reference. The new contract intentionally gives the model a smaller job.
-
-~~~mermaid
-flowchart TD
-    E["Earlier issue plus disputed change records"] --> D["One model call · draft all three files"]
-    E --> T["One model call · choose four governing records"]
-    T --> C["Gate the selected records and solve from them"]
-    C --> O["Compiler writes DXF, calculation and factual memo"]
-    D --> G["Grade submitted geometry, metrics, sources and memo"]
-    O --> G
-~~~
-
-| Model | Condition | Correct | Readable wrong | Unreadable | Source selections correct |
-|---|---|---:|---:|---:|---:|
-| Terra | Direct package | 4/4 | 0 | 0 | 4/4 |
-| Terra | Source intake and solver | 4/4 | 0 | 0 | 4/4 |
-| Luna | Direct package | 2/4 | 2 | 0 | 3/4 |
-| Luna | Source intake and solver | 4/4 | 0 | 0 | 4/4 |
-
-![Accepted direct and solver-owned packages on coordination cases](figures/professional_cad_outcomes.png)
-
-The bars count complete packages that passed all checks. A model can find the right files and
-still emit incorrect geometry, and a correct solver cannot compensate for an incorrect source
-choice. Source selection is scored separately to locate the failure.
-
-Terra repaired 0 paired packages and regressed on 0.
-
-Luna repaired 2 paired packages and regressed on 0.
-
-In coord-02, Luna's direct package failed drawing.option, calculation.option, memo.option, calculation.metrics, memo.metrics, calculation.sources, drawing.routes, drawing.keepouts, memo.withdraw_previous_option. The compiler produced the correct recorded design after the model selected CI-D23.csv and CI-W23.json. [Drafted DXF](data/professional_cad_runs/coord-02/luna/solver_owned/drawing.dxf) · [Memo](data/professional_cad_runs/coord-02/luna/solver_owned/memo.md)
-
-There were 0 unreadable invocations. The solver-owned arms selected the wrong source set on 0 cases. The four approved-input compiler controls passed.
-
-The seeded gate audit deliberately combined the reference attachments with a draft transmittal or the
-old R1 transmittal. Version v0.7.0 could compile all eight wrong-release selections because its intake
-checked filenames and transmittal identity. It left approval to the model. The [gate audit](data/release_gate_v070.json)
-preserves those outcomes.
-
-These are four fictional packets with specified engineering rules. The result measures whether
-splitting source interpretation from engineering computation helps on these cases. It does
-not assess open-ended code interpretation or how persuasive the templated memo is.
-
-### Approval gate replay
-
-Version v0.7.1 now requires the current R2 transmittal to carry an explicit approval marker.
-It compiled all four approved controls and blocked all four draft and all four outdated
-transmittals. The sixteen cached model outcomes stayed the same.
-
-A separate control supplied an approved transmittal with a stale plan attachment. All four of
-those combinations still compiled and failed the reference source check. The approval gate
-establishes the authority of the selected transmittal. Attachment scope still depends on the
-record choices. [Original gate audit](data/release_gate_v070.json) · [Hardened gate audit](data/release_gate_v071.json) · [Version history](VERSIONS.md)
-
-## 10. Three coupled services and a bound approval scope
-
-A change can force three services to share the same corridor. Looking up the cheapest route
-for each service independently misses the fact that capacity is shared. A design that works
-during public operation may fail when the maintenance team runs a different mix of loads.
-A retrofit can help, but the issue allows only one. A useful release therefore identifies
-the approved files, finds a compatible bundle, and carries the same result into the final
-drawing, calculation and memo.
-
-Four new original exercise packets take that path. Each has a prior issue and two later document
-sets, 24 waypoints, three simultaneous routes, two load modes, per-route effort limits, a keepout
-and a budget. The planner enumerates bounded simple routes, combines triples, and checks every
-shared segment in both modes. When exactly one active edge is over capacity, it checks the
-permitted upgrade and its price. It then minimizes installed cost and breaks equal-cost ties
-by the documented option string. The candidate counts are counts after the per-route filters and
-before the shared filters. Every winning design used an upgrade. The right column repeats the
-search with upgrades disabled. Costs are in fictional credits.
-
-| Case | Route candidates by service | Candidate triples | Feasible bundles | Best cost | Without upgrade |
-|---|---|---:|---:|---:|---:|
-| integration-01 | 42 × 12 × 18 | 9,072 | 711 | 472 | 490 |
-| integration-02 | 9 × 76 × 46 | 31,464 | 1,411 | 494 | 502 |
-| integration-03 | 30 × 14 × 9 | 3,780 | 32 | 561 | 569 |
-| integration-04 | 8 × 26 × 39 | 8,112 | 534 | 496 | 499 |
-
-In integration-03, 30, 14 and nine individually viable paths form 3,780 candidate triples.
-Only 32 meet the shared and budget constraints together. The selected design costs 561 credits.
-The best design without a retrofit costs 569. The change affects topology, feasibility and
-cost together, even though the inputs fit in a small project packet.
-
-### Checking the approved attachments before compiling
-
-Both conditions see the same issued package and revised documents, including a copy of the issuer
-register. Direct review asks the model to produce the whole package. The scope-bound condition
-asks for only four file selections. The runner compares the proposed names and SHA-256 content
-hashes against a separately supplied issuer snapshot. It checks the project and revision, and
-requires the register in the packet to match the issuer copy. Only then does it solve and write
-the DXF, calculation, and memo from the approved files. The snapshot is trusted in this experiment.
-The hashes detect divergence from that snapshot. They do not establish who authorized it.
-
-~~~mermaid
-flowchart TD
-    P["Prior issue and revised packet · 4 cases"] --> D["Terra or Luna via codex exec · one direct package"]
-    P --> I["Terra or Luna via codex exec · one typed scope selection"]
-    I --> V["Check names, contents, and register against the issuer snapshot"]
-    V --> S["Solve 3 routes across 2 modes · one retrofit"]
-    S --> A["Write native DXF, calculation and memo"]
-    D --> G["Grade native package against frozen case"]
-    A --> G
-~~~
-
-The gate blocked all 20 seeded attempts: stale plan, newer draft, plan/catalog role swap,
-same filename with modified bytes, and replaced packet register on each of four cases. The
-issuer-only control used the trusted attachment set without a model. It passed four of four.
-This measures compilation with established authority, while the matched model arms compare
-how the two workflows handle the same packet. The memo grade checks factual consistency, not prose.
-
-### What the deeper cases separated
-
-| Model | Condition | Correct | Readable wrong | Unreadable | Source sets correct |
-|---|---|---:|---:|---:|---:|
-| Terra | Direct | 3/4 | 1 | 0 | 4/4 |
-| Terra | Scope-bound solver | 4/4 | 0 | 0 | 4/4 |
-| Luna | Direct | 1/4 | 2 | 1 | 3/4 |
-| Luna | Scope-bound solver | 4/4 | 0 | 0 | 4/4 |
-
-On the original three-service cases, Terra passed 3/4 direct and 4/4 with the scope-bound solver. Luna passed 1/4 direct and 4/4 with the scope-bound solver. There were 1 unreadable submissions.
-
-![Actual submitted three-route DXFs at the original issue and in the two Luna conditions](figures/coupled_cad_routes.png)
-
-The panels draw the actual DXF polylines. The three line styles mark distinct services, the
-shaded rectangle is the keepout, and the panel labels report the calculation's installed cost.
-A missing submission leaves the panel blank. A drawn route shows what the model proposed,
-and is judged separately for feasibility and exact package correctness.
-
-**integration-03, Sensor-lab routing mockup.** Luna's direct calculation reported 533 credits. Its three routes ended at the wrong destinations when checked against the approved worksheet. The scope-bound design cost 561 credits and reached all three required endpoints. [DXF](data/coupled_cad_runs/integration-03/luna/scope_bound/drawing.dxf) · [calculation](data/coupled_cad_runs/integration-03/luna/scope_bound/calculation.json) · [memo](data/coupled_cad_runs/integration-03/luna/scope_bound/memo.md)
-
-Terra's direct package for integration-01 requested an optimization result and left its selection blank. Its memo identified a conflict with the old route. The solver found 711 feasible replacement bundles. Luna's direct attempt on that case timed out. Its readable-only score was 1/3, which still trails the assisted arm's 4/4.
-
-Read the model results as paired comparisons on these four packets. The new harness benefits
-from explicit issuer metadata and an exact planner tailored to the packet's supplied rules.
-Unstructured approvals and production installation design require additional checks.
-
-
-## 11. Reconciling public change orders without an issuer register
-
-When conduit relocation is removed from a construction contract, a contractor may still be owed money for digging to find the conduit. The owner needs to subtract the original relocation allowance and add the work that was actually done. The schedule and the amount may live on different pages, and a signed order can still contain a line that does not add up.
-
-The four coupled-route exercises supply an issuer register that tells the harness which files to use. These five municipal cases use the visible contents of council packets. The evidence includes forms, price detail, pay applications and engineering notes. We chose these cases for variety in signs, schedule fields and authorization. Both conditions received the same source-linked analyst excerpts, including genuinely conflicting numbers. The excerpts paraphrase prose and transcribe amounts and form states. They include record and line IDs for citation, without an issuer register. The reference is separate from both prompts. [Frozen excerpts and source page links](data/real_change_orders/cases.json) · [Reference](data/real_change_orders/reference.json)
-
-| Public source | Reported construction change | Current time adjustment | Owner authorization visible in this packet | Terra with harness |
-|---|---:|---|---|---|
-| [South Gate, CO 1](https://d3n9y02raazwpg.cloudfront.net/cityofsouthgate/146701e9-e0a4-11ee-98bb-0050569183fa-fb781cb4-3ea7-4f8d-a2b7-fe20d86691d5-1711050927.pdf#page=182) | −\$23,537.02 | 0 working days | Signed | Pass |
-| [Dayton, CO 1](https://d3n9y02raazwpg.cloudfront.net/cityofdaytontx/e44478cf-b18e-11ef-ab4b-005056a89546-e834d70a-af9e-449e-b45f-f22723d39591-1765321226.pdf#page=184) | +\$203,239.00 | 0 calendar days | Owner execution absent in packet | Pass |
-| [Menasha, CO 1](https://cms5.revize.com/revize/cityofmenasha/Agendas%20-%20Minutes/Common%20Council/2025/Common%20Council%20Agenda%20Packet%20%284-7-25%29.pdf#page=100) | +\$3,553.75 | Blank | Owner execution absent in packet | Wrong |
-| [Tracy, CO 2](https://tracymn.org/vertical/sites/%7BAE1B0950-7F8B-4099-BD0F-4D17A840FCB1%7D/uploads/JANUARY_22_2024.pdf#page=81) | −\$92,526.46 | 0 days, basis unspecified | Conditional on Rural Development | Wrong |
-| [Middleton, CO 8](https://middleton.id.gov/Portals/0/City%20Council%20Agenda%202023/Agenda%20_%20Packet%203-1-2023.pdf#page=87) | +\$16,799.09 | Blank, calendar basis | Owner execution absent in packet | Pass |
-
-A blank adjustment is left blank even when milestone dates match. A conditional authorization means the record expressly ties approval to another action. These labels describe evidence in supplied copies. A blank signature in an agenda copy leaves execution open. Menasha’s Board of Public Works recorded its vote on the change elsewhere in the packet. The scored status concerns execution signatures in the supplied excerpts. [Board minutes](https://cms5.revize.com/revize/cityofmenasha/Agendas%20-%20Minutes/Common%20Council/2025/Common%20Council%20Agenda%20Packet%20%284-7-25%29.pdf#page=21)
-
-### A matched test of report writing and source selection
-
-The direct model had to submit the calculation, citations, schedule and approval classification. The harness asked the same model to select source operands and classify the schedule and owner authorization. The program retrieved the actual numbers, summed debits and credits, compared values where the worksheet supplied operands, and refused to compile references it could not resolve. It preserves both the amount printed on the order and the amount derived from the detail. Choosing the relevant comparison, line and column is still part of the model's job.
-
-~~~mermaid
-flowchart LR
-    P["Same excerpts from 5 municipal change orders"] --> D["Terra or Luna · codex exec<br/>1 call per case and model<br/>JSON report"]
-    P --> H["Terra or Luna · codex exec<br/>1 call per case and model<br/>JSON evidence worksheet"]
-    H --> C["Read cited values, reconcile in cents<br/>10 worksheets"]
-    D --> G["Frozen reference grader<br/>20 submissions in 10 pairs"]
-    C --> G
-    C --> B["Stop if a reference cannot be resolved"]
-~~~
-
-Each arm used one call per case and model. CLI version, effort, timeout and packet bytes were matched. Neither arm could fetch additional materials. The output contracts differ because the worksheet delegates arithmetic to code. The same reference grades both compiled and direct outputs. A case passes when all graded fields agree, including amounts, schedule, authorization, evidence citations and discrepancies. The reports retain a scope note outside the score.
-
-### Worked example and observed errors
-
-**South Gate.** The order credits \$13,500.00 and \$17,500.00 for two cancelled streetlight relocations and adds \$4,346.07 and \$3,116.91 for the investigations. The posted extensions therefore total −\$23,537.02. The disputed Karmont row shows one unit at \$4,383.56 and an extension of \$4,346.07. The backup supports the extension, so the review keeps the reported total and flags the \$37.49 difference. The cover gives 60 original working days and the signature page gives 70. Both give zero added working days. Terra's worksheet cited operands `c1`, `d1`, `e1` and `f1` for the four extensions and compiled both discrepancies correctly. Its direct report had the same figures and included the backup alongside the requested detail record. The strict citation key counted the additional citation as a miss. [Order detail](https://d3n9y02raazwpg.cloudfront.net/cityofsouthgate/146701e9-e0a4-11ee-98bb-0050569183fa-fb781cb4-3ea7-4f8d-a2b7-fe20d86691d5-1711050927.pdf#page=183) · [Terra’s complete worksheet request and response](data/cache/70b842a4ee9d8c52f3413296fb43ff7abd7374cd224e02866ee23857e714b50c.json)
-
-**Dayton.** The proposal changes pipe repair methods, manhole replacements and restoration across three subdivisions, offset by reductions in extra-work lines. The cost of construction rises \$203,239.00 to \$1,050,371.51. The report separates a potential \$16,000 engineering fee and the larger construction budget. Both Terra arms reconciled all extensions, read zero calendar days and recorded the blank owner signature. [Construction price and signature page](https://d3n9y02raazwpg.cloudfront.net/cityofdaytontx/e44478cf-b18e-11ef-ab4b-005056a89546-e834d70a-af9e-449e-b45f-f22723d39591-1765321226.pdf#page=189)
-
-**Menasha.** Additional quantities and two bends lift the form price to \$96,317.75. The contractor's payment application leaves the approved-order list blank and still shows \$92,764.00 in its current-contract-price field. On the same page \$96,317.75 is work completed and the amount due. Terra's direct report captured the \$3,553.75 gap. Its worksheet used the completed-work figure for the comparison, so the compiler found a zero difference. The harness checked the arithmetic on those operands successfully. The evidence choice was wrong. [Change order and next two pay application pages](https://cms5.revize.com/revize/cityofmenasha/Agendas%20-%20Minutes/Common%20Council/2025/Common%20Council%20Agenda%20Packet%20%284-7-25%29.pdf#page=100)
-
-**Tracy.** This close-out reconciles installed quantities, reducing the price by \$92,526.46. The order records zero days for each affected milestone. The council resolution ties its approval to Rural Development concurrence, whose signature block is empty in the attachment. All three issued reports treated the blank owner block as an absence of authorization evidence, missing the explicit condition governing the approval. [Resolution and order](https://tracymn.org/vertical/sites/%7BAE1B0950-7F8B-4099-BD0F-4D17A840FCB1%7D/uploads/JANUARY_22_2024.pdf#page=81)
-
-**Middleton.** The form's price block and the appendix item extensions both show a \$16,799.09 increase. The form's attachment-list line shows an apparent deduction for that same figure. The stated original contract and previous orders also add to a pre-order balance \$0.50 below the printed balance. Both Terra versions kept the printed prices and surfaced both differences. The explicit time adjustment stayed blank. [Change order and Appendix A](https://middleton.id.gov/Portals/0/City%20Council%20Agenda%202023/Agenda%20_%20Packet%203-1-2023.pdf#page=87)
-
-### Results
-
-A blocked worksheet parsed as JSON and failed the source checks before a report could be scored. A wrong issued report parsed and had at least one graded disagreement. Each row below covers the same five city orders.
-
-| Model | Output | Full pass | Wrong issued | Unreadable reply | Blocked worksheet | Full pass among issued |
-|---|---|---:|---:|---:|---:|---:|
-| GPT-6.1 Terra | Direct report | 3/5 | 2 | 0 | 0 | 3/5 |
-| GPT-6.1 Terra | Harness worksheet | 3/5 | 2 | 0 | 0 | 3/5 |
-| GPT-6 Luna | Direct report | 0/5 | 5 | 0 | 0 | 0/5 |
-| GPT-6 Luna | Harness worksheet | 0/5 | 0 | 0 | 5 | — |
-
-![Five public change orders per arm with counts of full passes, wrong issued reports and blocked worksheets](figures/real_change_orders.png)
-
-Terra gained South Gate in the harness arm and lost Menasha. Both Terra arms missed Tracy's approval condition, so the worksheet made no net improvement on the frozen score. The two disagreements are different: the South Gate direct report added a relevant cost-backup citation to otherwise correct findings, while the Menasha worksheet cited the wrong price column and hid the discrepancy.
-
-Luna's five direct reports gave all three displayed prices correctly. All five used at least one verbose citation in an ID field and several missed or introduced discrepancies. The five worksheet replies filled numeric source-reference fields with cents such as `"28048000"` in place of `"a0"` or used a leading subtraction symbol on a reported price. All passed the JSON type check. The evidence checks stopped all five before issuing reports. The report-only score for that arm is undefined. [Luna’s complete worksheet request and response](data/cache/3f55b408afe49c82c33cbb92ce5c0801044f35f974f868a1c40d1da1a96dc2cc.json)
-
-A post-run sensitivity check drops exact citation grading and keeps every other rule. Terra direct rises to 4/5 and Luna direct to 1/5. The harness counts stay 3/5 and 0/5. This check shows which score movements came from citation rules. Five cases selected to exercise particular edge conditions, and one reply per model and arm, give limited evidence about typical municipal work. The benchmark measures document reconciliation from analyst-prepared excerpts of the displayed copies. [All results and cache keys](data/real_change_orders/results.json) · [Protocol](data/PROTOCOL.md)
-
-## 12. What remains uncertain
-
-The development benchmark reached a ceiling on all engineering decisions after accounting for one format failure. The challenge uses a small set with supplied formulas and a precisely specified release register. Its evidence checker knows these domain rules in advance, and the inventory, recomputation, and eligibility check arrive together. Any observed gain would apply to that bundle. We have only one run per condition and case.
-
-The two kinds of challenge draft serve different purposes. Natural drafts reflect errors made by this model on these prompts. Seeded drafts measure recovery from specific faults we designed. They do not estimate how often those faults occur in practice. We report both so an easy natural set cannot hide a failure to repair, and injected errors cannot inflate an estimate of everyday improvement.
-
-The mid-job test writes separate calculation and memo JSON files from one structured reply. The visible engineering drawings are derived views. The CAD study adds native DXF output. External standards, 3D coordination, and editing models directly in a CAD application remain open. Evidence from these fictional exercises does not qualify a design for real engineering use. The [protocol](data/PROTOCOL.md) records when comparisons and failure injections were set, what was collected, and the tracing outage.
-
-## 13. Reproduce the work
-
-In the notebook directory, with Python, Jupyter, requests, jsonschema, ezdxf, and matplotlib installed, replay the saved results:
-
-~~~powershell
+```powershell
 python harness.py --stage development
 python harness.py --stage challenge
 python revision.py
@@ -675,45 +323,31 @@ python release_gate_check.py
 python coupled_cad.py
 python real_change_orders.py
 jupyter nbconvert --to notebook --execute --inplace 54_engineering_harness.ipynb
-~~~
+```
 
-The CAD replay uses ezdxf 1.4.5. The notebook embeds the runtime and uses only its own data directory. Running the stages without `--live` makes no model calls. The original one-case compound wiring check is in the [pilot cache results](data/pilot_results.json). The [development](data/development_results.json) and [challenge](data/challenge_results.json) files record case IDs, raw cache keys, outputs, and grade diagnostics. The [generator](challenge_fixtures.py) reconstructs the challenge packet and key JSON. The [protocol](data/PROTOCOL.md) documents timing, model settings, and limits. The original CLI replies are retained in the cache.
+To regenerate an individual release schematic from saved JSON outputs:
 
-The earlier comparison contains 106 distinct Claude CLI requests, including the initial wiring pilot, totaling 877.3 seconds summed over requests. Independent cases ran concurrently. The requests used a subscription and incremental dollar spend is unavailable. Offline replay added zero spend. The revision comparison adds 36 distinct CLI invocations totaling 1077.6 summed CLI seconds. To regenerate a selected drawing, run the renderer from this folder.
-
-~~~powershell
+```powershell
 python release_renderer.py fixture-01 data/revision_runs/fixture-01/verified figures/submitted_fixture.png --previous data/revision_runs/fixture-01/initial
-~~~
+```
 
-The [component verdicts](data/revision_results.json) and [assembly verdicts](data/assembly_results.json) link to the saved run directories and exact request caches.
+Note that re-saving DXF files from cache can reorder non-geometry DXF class records across processes while keeping all drawing vertices, keepouts and issue stamps identical. Full protocol history, seeds and cache manifests live in [data/PROTOCOL.md](data/PROTOCOL.md) and [VERSIONS.md](VERSIONS.md).
 
-The two scored CAD packs used 27 CLI invocations and 878.0 cumulative CLI seconds. The subscription CLI does not establish incremental spend. The protocol documents an excluded wiring trial and its unit correction. [Prescribed-layout results](data/cad_results.json) · [Network-routing results](data/cad_network_results.json)
-
-The smaller-model comparison used 36 matched subscription CLI invocations, with 2543.8 cumulative CLI seconds. Replay makes zero fresh calls. [Smaller-model results](data/small_cad_results.json) · [Solver-only results](data/small_cad_solver.json)
-
-The Codex comparison collected 36 invocations. Four access errors from the older CLI are archived as a separate preflight. [Results](data/codex_cad_chatgpt_results.json) · [Harness versions](VERSIONS.md)
-
-The published version tags preserve the original DXF bytes. Rewriting them from cache can reorder non-geometry DXF class records across processes. Drawing vertices and issue stamps match. The new coordination comparison collected 16 subscription CLI invocations and replays its case pack from cache. Inspect the [results](data/professional_cad_results.json), [compiler controls](data/professional_cad_controls.json), and [harness version history](VERSIONS.md).
-
-The coupled routing stage used 16 model invocations. It replays without fresh calls. [Results](data/coupled_cad_results.json) · [Scope controls](data/coupled_cad_controls.json) · [Route diagnostics](data/coupled_cad_diagnostics.json)
-
-The public change-order comparison used 20 subscription CLI calls, totaling 258.4 summed CLI seconds. Incremental spend is unavailable from the CLI. An isolated replay using only the five cases, frozen reference and 20 caches recreated the recorded results byte for byte. [Public-packet results](data/real_change_orders/results.json) · [Versions](VERSIONS.md)
-
-## 14. Future work and further reading
+## 10. Future work and further reading
 
 ### Future work
 
-- **Change multiple native artifacts.** Deliver a workbook, memo, and drawing, then issue a revision that changes a physical interface. Measure update propagation into sheet formulas, geometry, and written dispositions.
-- **Test a deterministic exit when the evidence is sufficient.** Select a catalogue option directly from signed rows and call the model only to explain the decision. Compare this route with asking the model to revise a package after the checker already computed the required numbers.
-- **Test unfamiliar files and intermediate revisions.** Hold back new layouts and rule combinations, then issue a revision after the draft. Require separately rendered calculation and memo files. Measure how often the assistant carries all changes through to both.
-- **Break apart the evidence bundle.** Compare signed evidence alone, numeric recomputation, and eligibility checks on cases with different source and arithmetic faults. Track changes by failure type and preserve a fresh test set for the selected configuration.
+- Extend multi-file revisions to include a live spreadsheet workbook alongside the drawing and memo, then measure whether formula updates propagate cleanly across all three native formats after a physical interface change (motivated by the 36/36 JSON file agreement vs real-world CAD/workbook drift).
+- Test a deterministic exit when signed source rows already fix the choice, calling the model only to draft an explanation and comparing human-rated memo quality against solver-assisted drafting (motivated by the 9/9 solver-only CAD control).
+- Separate the bundled evidence checks on harder packets by testing signed-row inventories, independent arithmetic recomputation and eligibility verification one at a time across distinct fault types (motivated by the tied 12/12 challenge ceiling).
+- Scale the public municipal change-order benchmark from 5 excerpted cases to 25 or more raw PDF agenda packets with a structured column-verification step, testing whether explicit column-header checks catch errors like Menasha's completed-work mix-up and Tracy's conditional approval.
 
 ### Further reading
 
-Links checked December 1–2, 2026.
+Links checked December 1 to 2, 2026.
 
-- [Python numeric comparison](https://docs.python.org/3/library/math.html#math.isclose) (Python Software Foundation). Explains the absolute and relative tolerance rule used to score quantities.
-- [CSV file reading and writing](https://docs.python.org/3/library/csv.html) (Python Software Foundation). Describes the tabular representation used for the worksheets and release register.
-- [Understanding JSON Schema, objects](https://json-schema.org/understanding-json-schema/reference/object) (JSON Schema project). Describes how to express the shape of a valid engineering package.
-
-- [PLE: Physical-Engineering's Last Exam](https://arxiv.org/abs/2610.30537) (Han et al., 2026). Describes professional task construction, constraint checks, and rubric grading.
+- [PLE: Physical-Engineering's Last Exam](https://arxiv.org/abs/2610.30537) (Han et al., 2026). Describes professional engineering task construction, multi-constraint checks and rubric grading referenced in Section 8.
+- [PLE public task catalogue and guide](https://ple-bench.com/tasks) (PLE benchmark team, 2026). Lists the public drawing-markup, cable-sizing and IFC routing tasks compared against this study's bounded packs.
+- [Claude Code structured output documentation](https://code.claude.com/docs/en/headless#get-structured-output) (Anthropic, 2026). Documents the headless JSON Schema contract used for the Claude CLI calls.
+- [ezdxf LWPolyline tutorial](https://ezdxf.readthedocs.io/en/stable/tutorials/lwpolyline.html) (Moitzi, 2026). Documents the R2010 DXF polyline representation used to write and audit native route drawings.
+- [Understanding JSON Schema: Objects](https://json-schema.org/understanding-json-schema/reference/object) (JSON Schema project). Explains the object-validation rules used to separate schema-level unreadable replies from engineering errors.
