@@ -14,8 +14,8 @@ import time
 from model_and_test import ROOT, save_candidate, evaluate
 from trace_calls import trace
 
-CLI = Path(r"C:\Users\sandh\AppData\Roaming\npm\node_modules\@openai\codex\node_modules\@openai\codex-win32-x64\vendor\x86_64-pc-windows-msvc\bin\codex.exe")
-PRIVATE = Path(r"C:\Users\sandh\.codex\scratch\sql-2208-isolated-cli-home")
+CLI = Path(os.environ.get("CODEX_EXE") or shutil.which("codex.exe") or shutil.which("codex") or "codex")
+PRIVATE = Path(os.environ.get("ISOLATED_CLI_HOME", Path.home() / ".codex" / "scratch" / "sql-2208-isolated-cli-home"))
 EMPTY = PRIVATE / "empty-workspace"
 PRIVATE.mkdir(parents=True, exist_ok=True)
 EMPTY.mkdir(exist_ok=True)

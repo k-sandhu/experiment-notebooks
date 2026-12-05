@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 AUTHORING = Path(__file__).resolve().parent
-REPO_ROOT = Path(os.environ.get("NOTEBOOK_REPO_ROOT", r"C:\Users\sandh\.codex\worktrees\synthetic-data-curation\experiment_notebooks"))
+REPO_ROOT = Path(os.environ.get("NOTEBOOK_REPO_ROOT", str(Path(__file__).resolve().parents[4])))
 NOTEBOOK_REL = Path("notebooks/23-synthetic-data-curation/23_synthetic_data_curation.ipynb")
 HIGH_SECTION_TITLE = "13. Larger source packs and higher reasoning"
 HIGH_CORE_HELPERS = ["high_transport.py", "high_fixtures.py", "high_material_audit.py", "high_experiment.py"]

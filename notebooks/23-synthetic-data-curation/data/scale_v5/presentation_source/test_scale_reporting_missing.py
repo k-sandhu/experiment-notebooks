@@ -473,7 +473,7 @@ class MissingReportTests(unittest.TestCase):
             os.environ.pop("NOTEBOOK_REPO_ROOT")
             (self.main/"protocol.json").unlink()
             fallback=runpy.run_path(str(packaged))
-            self.assertEqual(fallback["REPO_ROOT"], Path(r"C:\Users\sandh\.codex\worktrees\synthetic-data-curation\experiment_notebooks"))
+            self.assertEqual(fallback["REPO_ROOT"], (Path.home() / ".codex" / "worktrees" / "synthetic-data-curation" / "experiment_notebooks"))
 
 
 class AmendedDecisionTest(unittest.TestCase):

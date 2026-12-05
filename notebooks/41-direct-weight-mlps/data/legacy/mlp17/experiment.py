@@ -167,7 +167,7 @@ def call_astra(out):
         record = json.loads(cache.read_text())
         assert record["cache_key"] == key
         return record
-    priv = Path(r"C:\Users\sandh\.codex\scratch\sql-2208-isolated-cli-home")
+    priv = Path(os.environ.get("ISOLATED_CLI_HOME", Path.home() / ".codex" / "scratch" / "sql-2208-isolated-cli-home"))
     empty = priv / "empty-workspace"
     env = os.environ.copy()
     original_home = Path(env.get("CODEX_HOME", str(Path.home()/".codex")))
