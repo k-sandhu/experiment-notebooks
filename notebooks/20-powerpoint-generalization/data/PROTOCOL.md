@@ -66,8 +66,27 @@ This file records the frozen experimental protocol, collection interruptions, pr
   - By judge: Claude Opus 5.5 (`524 ok, 52 delivery, 0 failed`), GPT 6 Astra (`524 ok, 52 delivery, 0 failed`), Muse Wonder (`502 ok, 52 delivery, 5 empty RC 0, 17 HTTP 429`).
   - `data/cache.jsonl` SHA-256: `c8646612635f758f2db674cc12508071f7bf30f6e4f8275a76415b72e479f740` (1,794 rows).
 
-## 6. Next steps after quota reset (`2026-12-05T02:08:32Z`)
+## 6. Pass 3: final Muse retry and collection complete (2026-12-05 UTC)
 
-1. **Complete the final 17 Muse judgments after `2026-12-05T02:08:32Z`** (~2 minutes at `CONCURRENCY=6`): append the 17 HTTP 429 rows to `data/muse_429_archive_20261204.jsonl` (leaving the 5 non-quota empty RC 0 Muse rows intact as honest unreadable replies), re-run `python -u harness.py judge-pairs --live` and `python harness.py manifest`, then execute `20_powerpoint_generalization.ipynb` and rewrite `README.md` + notebook markdown via Claude Code.
-2. **Or finalize now with 1,550/1,572 (98.6%) valid judgments**: treat the 17 quota-blocked and 5 empty Muse calls transparently as missing/unreadable judge records (with complete Claude + GPT panel sensitivity and all-3-judge primary + sensitivity reporting).
+- After the quota reset at `2026-12-05T02:08:32Z`, the 17 HTTP 429 rows from Pass 2 were moved out of `data/cache.jsonl` into `data/muse_429_archive_20261204_pass2.jsonl` (17 rows, SHA-256 `fb8339d280621c0069c38ed573db21b636a1c6dca07dd6f91faa8de502f94188`). The Pass 1 archive `data/muse_429_archive_20261204.jsonl` is unchanged (273 rows, SHA-256 `e2ed5feaf9814c7e43b81445fd99531c479ccc522926bd683393036ceedb9536`). The 5 empty replies with return code 0 stayed in the cache and were not asked again. No prompt, model name, pairing or scoring input changed.
+- All 17 retried judgments returned valid replies, collected between `2026-12-05T02:56:22Z` and `2026-12-05T02:59:45Z`. Completion was recorded at `2026-12-05T02:59:46Z`, and `data/manifest.json` was refreshed after it.
+- Final records (1,728): 1,567 `ok`, 156 `delivery`, 5 `failed` (empty Muse replies, return code 0). HTTP 429 rows remaining in `data/cache.jsonl`: 0.
+- By judge: Claude Opus 5.5 524 ok, 52 delivery, 0 failed; GPT 6 Astra 524 ok, 52 delivery, 0 failed; Muse Wonder 519 ok, 52 delivery, 5 failed.
+- Keys of the 5 empty replies are listed in `data/runtime.json` (`resume_20261204_pass2.blocker.non_quota_empty_stdout_keys`) and in `data/unreadable_replies.csv`.
+- Final `data/cache.jsonl`: 1,794 rows (6 controls, 72 drafts, 144 revisions, 1,572 pair calls), SHA-256 `814e5ea7bf637a1d33cd79bd98f2a9432a73cd0b1621f6ed0a3bebd7d7414348`. The 290 archived quota refusals are not part of this count.
 
+## 7. Models, CLI versions, tracing and spend
+
+- Producers: `gpt-6.1-sol` (`codex exec`), `claude-opus-5-5` (`claude -p`), `muse-wonder-full-1.0` (`muse exec`). Judges: `gpt-6-astra`, `claude-opus-5-5`, `muse-wonder-full-1.0`. Only the Claude CLI returned a model name (`claude-opus-5-5`, 598 calls); none returned a dated slug.
+- CLI versions on 2026-10-22: `codex-cli 0.160.1`, `claude 2.1.296 (Claude Code)`, `Muse Code 1.4.11 (1.4.11-R6667.1)`. Recorded at the 2026-12-04 resume: `codex-cli 0.160.1`, `claude 2.1.332 (Claude Code)`, `Muse Code 1.4.25 (1.4.25-R9361.1)`. No separate version record was made for Pass 2 or Pass 3.
+- Fixture author: `qwen/qwen3.5-397b-a17b-20260216` through OpenRouter (providers recorded in `data/author_cache.jsonl`: StreamLake, Parasail, Venice, AtlasCloud).
+- Langfuse: the local instance did not answer its health check at the 2026-12-04 resume or at the offline analysis on 2026-12-05 (UTC). The frozen collector has no tracing helper, so no call from this notebook was traced during collection. A backfill with `D:\projects\langfuse\backfill\backfill_traces.py` is still to be run once Langfuse is up.
+- Spend: Claude Opus 5.5 list-price equivalent reported by the CLI \$193.71 (\$0.06 controls; \$25.86 generation, of which \$8.27 drafts and \$17.59 revisions; \$167.79 paired judging). Qwen3.5-397B-A17B fixture authoring \$0.0893 (11 calls). GPT and Muse dollar costs are not exposed by their CLIs.
+
+## 8. Analysis record (written after collection)
+
+- The frozen design fixed win credit, the order of averaging, the family-stratified bootstrap, delivery outcomes, the rendered-pairs sensitivity, per-judge, other-vendor, order and style diagnostics, and the six preset example panels.
+- Deviation: the frozen failure policy says incomplete judge panels stay missing and prevent a complete-study claim. Five Muse replies are missing, so the three-judge panel is reported as incomplete. The analysis was run anyway: no vote is filled in, and for those five (pair, judge) cells the one returned order is used in the primary average. The earlier notebook draft stopped with an assertion on any missing judgment; that assertion was replaced by explicit status counts.
+- Added after seeing the data: analyses that drop the 5 pairs with a missing order, that use only the GPT 6 Astra and Claude judges, and that restrict feature pairs to decks generated in the same session; the end-to-end, unanimous, split-judge and text-overlap examples (chosen after reading results).
+- A coding error in the preset panel summaries (they printed credit for the deck without the added feature) was found and fixed before the first commit of the finished analysis. Pooled feature results were computed by separate code and were not affected.
+- Offline execution makes no model calls and leaves `data/cache.jsonl` unchanged.
