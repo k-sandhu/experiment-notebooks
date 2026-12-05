@@ -288,7 +288,7 @@ Six panels were fixed before any judgment existed: the first brief in each famil
 
 ![Four versions of GPT's board decision slide; all show the same four correct figures, and the primitive text revision leaves the single word gate on its own line](figures/example_00.png)
 
-All four versions of `00-board_decision-0` state the right decision and figures: invest $499k, save $162k a year, pay back in 3.1 years, and a three-year net of -$13k. This is the ordinary case in the study: the content is right and the decks differ in finish. The primitive text revision (`58924a17d784ee8c`) leaves the word "gate." alone on a second line, and the screenshot revision (`a2cd7014c1cf1121`) does not. Over the whole deck, screenshot review received 67% with primitives (pair `d84a083032d0532c`) and 50% with helpers.
+All four versions of `00-board_decision-0` state the right decision and figures: invest \$499k, save \$162k a year, pay back in 3.1 years, and a three-year net of -\$13k. This is the ordinary case in the study: the content is right and the decks differ in finish. The primitive text revision (`58924a17d784ee8c`) leaves the word "gate." alone on a second line, and the screenshot revision (`a2cd7014c1cf1121`) does not. Over the whole deck, screenshot review received 67% with primitives (pair `d84a083032d0532c`) and 50% with helpers.
 
 ![Four versions of Claude's research results slide; the primitive text revision draws two groups as a line chart and the other three use columns](figures/example_01.png)
 
@@ -400,7 +400,7 @@ For editable, data-led decks made through a scene interface like this one, the e
 
 Bars are median seconds per call: solid for OpenAI (GPT 6.1 Sol making decks, GPT 6 Astra judging), hatched for Claude, dotted for Muse. A draft takes 151, 127 and 114 seconds respectively, a revision 131, 78 and 126, and a pair judgment 21, 19 and 41. Times vary with provider load and are only a planning guide.
 
-Claude's CLI reports a list-price equivalent of **$193.71**: $0.06 for controls, $25.86 for generation and $167.79 for judging, which reads 19 pictures per call. This is not a subscription invoice. Fixture authoring through OpenRouter cost $0.0893. The GPT and Muse CLIs report no dollar figures, so the total cost is unknown. Of the 1,794 evaluation calls kept in the cache, 6 ended in an error: the timeout and the five empty replies. Quota refusals that were later retried are kept in two archive files outside that count.
+Claude's CLI reports a list-price equivalent of **\$193.71**: \$0.06 for controls, \$25.86 for generation and \$167.79 for judging, which reads 19 pictures per call. This is not a subscription invoice. Fixture authoring through OpenRouter cost \$0.0893. The GPT and Muse CLIs report no dollar figures, so the total cost is unknown. Of the 1,794 evaluation calls kept in the cache, 6 ended in an error: the timeout and the five empty replies. Quota refusals that were later retried are kept in two archive files outside that count.
 
 To replay the analysis without model calls, install `requirements.txt` and run from this folder:
 
