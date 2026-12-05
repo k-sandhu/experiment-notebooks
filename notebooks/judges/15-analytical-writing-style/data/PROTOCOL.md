@@ -130,3 +130,7 @@ this $4.4500 bound before making its own calls.
   generation. Further-reading links checked on 2026-10-22.
 - 2026-10-28: README and notebook text rewritten for new readers; counts of unreadable replies, judge agreement and
   control-text strictness added from existing files. No code, output or figure changed.
+- 2026-12-04: An inadvertently emitted personal email address in four Claude draft signatures was redacted across
+  history to `redacted@example.com`. The 59 affected request cache keys in [`cache_requests.jsonl`](cache_requests.jsonl),
+  matching key references, and [`manifest.json`](manifest.json) hashes were updated without altering scores,
+  word counts, or model outputs.

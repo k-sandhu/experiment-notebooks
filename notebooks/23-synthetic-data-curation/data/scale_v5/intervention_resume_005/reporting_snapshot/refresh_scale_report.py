@@ -10,7 +10,7 @@ import os
 AUTHORING=Path(__file__).resolve().parent
 _PORTABLE_NOTEBOOK_ROOT=AUTHORING.parents[2]
 _DEFAULT_ROOT=(_PORTABLE_NOTEBOOK_ROOT if (_PORTABLE_NOTEBOOK_ROOT/"data"/"scale_v5"/"main"/"protocol.json").is_file()
-               else Path(r"C:\Users\sandh\.codex\worktrees\synthetic-data-curation\experiment_notebooks"))
+               else (Path.home() / ".codex" / "worktrees" / "synthetic-data-curation" / "experiment_notebooks"))
 REPO_ROOT=Path(os.environ.get("NOTEBOOK_REPO_ROOT",str(_DEFAULT_ROOT)))
 NOTEBOOK_DIRECTORY=Path("notebooks/23-synthetic-data-curation")
 

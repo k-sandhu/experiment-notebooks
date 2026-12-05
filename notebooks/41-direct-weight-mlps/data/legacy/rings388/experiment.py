@@ -14,7 +14,7 @@ from trace_calls import trace
 
 ROOT = Path(__file__).resolve().parent
 OLD = ROOT.parent / "tiny-sql-2208"
-PRIVATE = Path(r"C:\Users\sandh\.codex\scratch\mlp-388-isolated-cli-home")
+PRIVATE = Path(os.environ.get("ISOLATED_CLI_HOME", Path.home() / ".codex" / "scratch" / "mlp-388-isolated-cli-home"))
 MODEL = "gpt-6-astra"
 EFFORT = "xhigh"
 SEED = 20261103

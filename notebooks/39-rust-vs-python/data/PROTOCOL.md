@@ -69,7 +69,7 @@ trust the result. All times are local (EDT, UTC-4) on 2026-10-30 unless marked U
   Windows console host joins each job and adds about 1 MB of commit; working set excludes it.
 - After the measurements, the notebook's work folder (3.8 GB of inputs, builds and session folders) and its
   worktree were moved from C: to D: at the user's request (C: was 98% full). A directory junction at the old
-  path `C:\Users\sandh\nb-work\39-rust-vs-python` keeps recorded paths and cache keys valid.
+  path `%USERPROFILE%\nb-work\39-rust-vs-python` keeps recorded paths and cache keys valid.
 
 ## Analysis
 

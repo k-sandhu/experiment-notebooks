@@ -5,7 +5,7 @@ import os
 
 
 AUTHORING = Path(__file__).resolve().parent
-REPO_ROOT = Path(os.environ.get("NOTEBOOK_REPO_ROOT", r"C:\Users\sandh\.codex\worktrees\synthetic-data-curation\experiment_notebooks"))
+REPO_ROOT = Path(os.environ.get("NOTEBOOK_REPO_ROOT", str(Path(__file__).resolve().parents[4])))
 NOTEBOOK_DIRECTORY = Path("notebooks/23-synthetic-data-curation")
 HIGH_COMPLETE_DEPENDENCIES = ["high_transport.py", "high_fixtures.py", "high_material_audit.py",
                               "high_experiment.py", "high_reporting.py", "high_complete_reporting.py"]

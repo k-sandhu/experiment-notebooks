@@ -20,7 +20,7 @@ ROUND = ROOT / "round-02"
 if ATTEMPT > 1:
     ROUND = ROUND / f"attempt-{ATTEMPT:02d}"
 ROUND.mkdir(parents=True, exist_ok=True)
-PRIV = Path(r"C:\Users\sandh\.codex\scratch\sql-2208-isolated-cli-home")
+PRIV = Path(os.environ.get("ISOLATED_CLI_HOME", Path.home() / ".codex" / "scratch" / "sql-2208-isolated-cli-home"))
 EMPTY = PRIV / "empty-workspace"
 command = json.loads((ROOT / "generator_command.json").read_text())
 if ATTEMPT > 1:
