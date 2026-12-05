@@ -307,7 +307,7 @@ All 293 live CLI invocations across the study used Claude Code and Codex CLI sub
 | Three-service coupled routing | 16 | - | [coupled](data/coupled_cad_results.json) · [controls](data/coupled_cad_controls.json) · [diagnostics](data/coupled_cad_diagnostics.json) | `python coupled_cad.py` |
 | Public municipal change orders | 20 | 258.4 | [municipal results](data/real_change_orders/results.json) · [cases](data/real_change_orders/cases.json) | `python real_change_orders.py` |
 
-With Python, Jupyter, `requests`, `jsonschema`, `ezdxf` (1.4.5) and `matplotlib` installed, run all replay stages and re-execute [54_engineering_harness.ipynb](54_engineering_harness.ipynb) from `notebooks/54-engineering-harness/`:
+With Python, Jupyter, `requests`, `jsonschema`, `ezdxf` (1.4.5) and `matplotlib` installed, run all replay stages and re-execute [54_engineering_harness.ipynb](54_engineering_harness.ipynb) from `notebooks/harnesses/54-engineering-harness/`:
 
 ```powershell
 python harness.py --stage development
